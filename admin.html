@@ -1,0 +1,866 @@
+<!doctype html>
+<html lang="ro">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <meta name="theme-color" content="#267ba5">
+  <title>Administrare comenzi</title>
+  <style>
+    *{box-sizing:border-box}
+    body{margin:0;min-height:100vh;display:grid;place-items:center;padding:20px;background:#edf4fa;color:#19334b;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+    main{width:min(100%,720px);padding:26px;border:1px solid #fff;border-radius:22px;background:#ffffffd9;box-shadow:0 18px 50px #19334b1a}
+    h1{margin:0 0 8px;font-size:26px}
+    p{line-height:1.5}
+    label{display:grid;gap:8px;margin-top:20px;font-weight:700}
+    input{width:100%;padding:14px;border:1px solid #b8cbd6;border-radius:12px;font:inherit}
+    button{width:100%;margin-top:12px;padding:14px;border:0;border-radius:12px;background:#267ba5;color:#fff;font:700 16px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;cursor:pointer}
+    button:disabled{opacity:.55;cursor:wait}
+    #controls{margin-top:18px}
+    .admin-option{margin:10px 0;border:1px solid #d5e0e5;border-radius:14px;background:#fff}
+    .admin-option summary{padding:14px;font-size:17px;font-weight:700;cursor:pointer;list-style:none}
+    .admin-option summary::-webkit-details-marker{display:none}
+    .admin-option[open] summary{color:#267ba5}
+    .admin-option summary:focus-visible{outline:2px solid #267ba5;outline-offset:-3px;border-radius:14px}
+    .option-content{padding:0 14px 14px}
+    #statistics-result{padding:12px;border-radius:12px;background:#e4f3e8;font-weight:750}
+    #statistics-result p{margin:6px 0}
+    .settings-row{display:grid;grid-template-columns:minmax(0,1fr) 110px auto;align-items:center;gap:8px}
+    .settings-row input,.store-setting input,.option-content textarea{margin:0}
+    .settings-row button{width:auto;margin:0;padding:10px 12px;background:#8d2b1d}
+    .store-setting{display:grid;grid-template-columns:minmax(140px,1fr) auto 100px 100px;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid #edf1f4}
+    .store-setting label{display:flex;align-items:center;gap:6px;margin:0}
+    .store-setting input[type=checkbox]{width:20px;height:20px}
+    .store-setting input[type=time]{width:100%;min-width:0;height:36px;padding:6px;font-size:14px}
+    .promo-list{display:grid;gap:12px}
+    .promo-setting{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px;border:1px solid #d5e0e5;border-radius:12px;background:#fff}
+    .promo-setting-info{min-width:0}
+    .promo-setting-code{margin:0;overflow-wrap:anywhere;font-size:16px}
+    .promo-setting-value{margin:4px 0 0;color:#5e7387;font-size:14px}
+    .promo-actions{display:flex;flex-shrink:0;gap:8px}
+    .promo-actions button{width:auto;min-width:44px;margin:0;padding:10px 12px}
+    .promo-actions .promo-delete{background:#8d2b1d}
+    #promo-create-actions{display:grid;gap:10px;margin:16px 0}
+    #promo-form{display:grid;gap:12px;margin:16px 0;padding:14px;border:1px solid #d5e0e5;border-radius:12px;background:#f8fbfd}
+    #promo-form label{margin:0}
+    #promo-form input,#promo-form select{width:100%;padding:12px;border:1px solid #b8cbd6;border-radius:12px;background:#fff;font:inherit}
+    #promo-form button{margin:0}
+    #promo-cancel{background:#5e7387}
+    #promo-mode-note{margin:0;color:#5e7387;font-size:14px}
+    .promo-entrant{margin:10px 0;padding:12px;border:1px solid #d5e0e5;border-radius:12px;background:#fff}
+    .promo-entrant h3{margin:0 0 8px;font-size:16px}
+    .promo-entrant p{margin:5px 0;overflow-wrap:anywhere}
+    .option-content textarea{width:100%;min-height:84px;padding:12px;border:1px solid #b8cbd6;border-radius:12px;font:inherit;resize:vertical}
+    #settings-message{min-height:20px;margin:0;color:#5e7387}
+    @media(max-width:540px){main{padding:18px}.settings-row{grid-template-columns:minmax(0,1fr) 86px auto}.store-setting{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.store-setting strong{grid-column:1/-1}}
+    #state{padding:14px;border-radius:12px;background:#e4f3e8;font-weight:750;text-align:center}
+    #state.closed{background:#ffebe6;color:#8d2b1d}
+    #message{min-height:24px;color:#8d2b1d}
+    .pending-review{padding:14px;border:1px solid #d5e0e5;border-radius:14px;background:#fff}
+    .pending-review h3{margin:0 0 6px;font-size:16px}
+    .pending-review p{white-space:pre-wrap;overflow-wrap:anywhere}
+    .review-actions{display:flex;gap:8px}
+    .review-actions button{margin:0}
+    .review-actions .reject{background:#8d2b1d}
+    .empty-reviews{color:#5e7387}
+    .note{color:#5e7387;font-size:14px}
+    [hidden]{display:none!important}
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Administrare comenzi</h1>
+    <form id="login">
+      <label for="password">Parola de administrare</label>
+      <input id="password" name="password" type="password" autocomplete="current-password" minlength="14" maxlength="256" required>
+      <p class="note">Rămâi autentificat pe acest dispozitiv; sesiunea expiră după 30 de zile fără utilizare. Poți ieși oricând.</p>
+      <button type="submit">Verifică parola</button>
+    </form>
+    <section id="controls" hidden>
+      <details class="admin-option">
+        <summary>Starea comenzilor</summary>
+        <div class="option-content">
+          <p id="state" role="status"></p>
+          <button id="toggle" type="button"></button>
+        </div>
+      </details>
+      <details id="statistics" class="admin-option">
+        <summary>Statistica site-ului</summary>
+        <div class="option-content">
+        <button id="statistics-button" type="button">Vezi accesările</button>
+        <button id="reset-visits" type="button">Resetează vizitele la zero</button>
+        <p id="statistics-reset-message" role="status"></p>
+        <div id="statistics-result" role="status" hidden></div>
+        <p class="note">Vizitele și comenzile sunt numărate anonim, după ora Moldovei. Valorile de plată includ livrarea și exclud comenzile cu prețuri lipsă. Evenimentele se păstrează 400 de zile, fără nume sau adrese IP. Resetarea afectează doar numărul vizitelor; comenzile, vânzările și recenziile rămân neschimbate.</p>
+        <p class="note">După autentificarea în administrație, vizitele de pe acest browser nu se mai numără. Alte browsere și dispozitive se numără normal.</p>
+        </div>
+      </details>
+      <details id="review-queue" class="admin-option">
+        <summary>Recenzii în așteptare</summary>
+        <div class="option-content">
+          <p id="review-message" class="empty-reviews" role="status">Se încarcă recenziile…</p>
+          <div id="pending-reviews"></div>
+        </div>
+      </details>
+      <details id="promo-entrants" class="admin-option">
+        <summary>Coduri promoționale introduse</summary>
+        <div class="option-content">
+          <p class="note">Lista arată codurile active pentru fiecare număr de telefon și zilele rămase până la expirarea perioadei de 30 de zile.</p>
+          <button id="promo-entries-refresh" type="button">Reîncarcă lista</button>
+          <p id="promo-entries-message" role="status">Se încarcă lista…</p>
+          <div id="promo-entries-list"></div>
+        </div>
+      </details>
+      <section id="site-settings" aria-label="Setările site-ului">
+        <details class="admin-option">
+          <summary>Tarife și localități</summary>
+          <div class="option-content">
+          <div id="delivery-fees"></div>
+          <button id="add-locality" type="button">Adaugă localitate</button>
+          <button id="save-localities" type="button">Salvează setările localităților</button>
+          <p id="localities-message" role="status"></p>
+          </div>
+        </details>
+        <details class="admin-option">
+          <summary>Program și disponibilitatea magazinelor</summary>
+          <div class="option-content">
+          <p class="note">Programul setat se repetă zilnic, după ora Moldovei. Lasă orele necompletate dacă magazinul nu are program fix.</p>
+          <div id="store-settings"></div>
+          </div>
+        </details>
+        <details class="admin-option">
+          <summary>Coduri promoționale</summary>
+          <div class="option-content">
+          <p class="note">Alege un tip de promoție. Codurile sunt valabile 30 de zile de la prima introducere pentru fiecare telefon. Reducerea se aplică la livrare și nu poate depăși costul acesteia.</p>
+          <div id="promo-create-actions">
+            <button id="add-regular-promo" type="button">Adaugă reducere o singură dată în 30 de zile</button>
+            <button id="add-selected-order-promo" type="button">Adaugă reducere la o livrare aleasă</button>
+          </div>
+          <form id="promo-form" hidden>
+            <label for="promo-code">Numele codului</label>
+            <input id="promo-code" type="text" maxlength="32" pattern="[A-Za-z0-9_-]{3,32}" placeholder="Exemplu: FLORESTI" autocapitalize="characters" required>
+            <label for="promo-discount">Suma reducerii la livrare</label>
+            <select id="promo-discount" required>
+              <option value="5">5 lei</option>
+              <option value="10">10 lei</option>
+              <option value="20">20 lei</option>
+              <option value="30">30 lei</option>
+              <option value="40">40 lei</option>
+              <option value="50">50 lei</option>
+            </select>
+            <div id="promo-order-field" hidden>
+              <label for="promo-order">La a câta livrare se aplică reducerea?</label>
+              <select id="promo-order">
+                <option value="2">A 2-a livrare</option>
+                <option value="3">A 3-a livrare</option>
+                <option value="4">A 4-a livrare</option>
+                <option value="5">A 5-a livrare</option>
+                <option value="6">A 6-a livrare</option>
+                <option value="7">A 7-a livrare</option>
+                <option value="8">A 8-a livrare</option>
+                <option value="9">A 9-a livrare</option>
+                <option value="10">A 10-a livrare</option>
+              </select>
+            </div>
+            <p id="promo-mode-note" hidden>Reducerea se aplică o singură dată, la livrarea aleasă.</p>
+            <button id="save-promo" type="submit">Salvează codul</button>
+            <button id="promo-cancel" type="button" hidden>Anulează modificarea</button>
+          </form>
+          <h3>Coduri active</h3>
+          <div id="promo-list" class="promo-list"></div>
+          <p id="promo-empty" class="note">Nu există coduri active. Adaugă primul cod folosind formularul de mai sus.</p>
+          <p id="promo-message" role="status"></p>
+          </div>
+        </details>
+        <details class="admin-option">
+          <summary>Anunț temporar pe site</summary>
+          <div class="option-content">
+            <label for="announcement">Textul anunțului</label>
+            <textarea id="announcement" maxlength="280" placeholder="Lasă gol pentru a ascunde anunțul"></textarea>
+          </div>
+        </details>
+        <button id="save-settings" type="button">Salvează setările</button>
+        <p id="settings-message" role="status"></p>
+      </section>
+      <button id="logout" type="button">Ieșire</button>
+    </section>
+    <p id="message" role="alert"></p>
+    <p class="note">Folosește această pagină doar tu. Nu trimite parola în mesaje.</p>
+  </main>
+  <script>
+    const API='https://comenzitelegram.andriangajona.workers.dev/';
+    const ADMIN_DEVICE_MARKER_KEY='comenzi-magazine-admin-device';
+    const ADMIN_SESSION_KEY='comenzi-magazine-admin-session';
+    const login=document.getElementById('login');
+    const controls=document.getElementById('controls');
+    const passwordInput=document.getElementById('password');
+    const stateLabel=document.getElementById('state');
+    const toggleButton=document.getElementById('toggle');
+    const statisticsButton=document.getElementById('statistics-button');
+    const resetVisitsButton=document.getElementById('reset-visits');
+    const statisticsResetMessage=document.getElementById('statistics-reset-message');
+    const statisticsResult=document.getElementById('statistics-result');
+    const deliveryFees=document.getElementById('delivery-fees');
+    const localitiesMessage=document.getElementById('localities-message');
+    const storeSettings=document.getElementById('store-settings');
+    const promoForm=document.getElementById('promo-form');
+    const promoCodeInput=document.getElementById('promo-code');
+    const promoDiscountInput=document.getElementById('promo-discount');
+    const promoOrderField=document.getElementById('promo-order-field');
+    const promoOrderInput=document.getElementById('promo-order');
+    const promoList=document.getElementById('promo-list');
+    const promoEmpty=document.getElementById('promo-empty');
+    const promoMessage=document.getElementById('promo-message');
+    const promoModeNote=document.getElementById('promo-mode-note');
+    const promoSaveButton=document.getElementById('save-promo');
+    const promoCancelButton=document.getElementById('promo-cancel');
+    const announcementInput=document.getElementById('announcement');
+    const settingsMessage=document.getElementById('settings-message');
+    const message=document.getElementById('message');
+    const reviewMessage=document.getElementById('review-message');
+    const pendingReviews=document.getElementById('pending-reviews');
+    const promoEntriesMessage=document.getElementById('promo-entries-message');
+    const promoEntriesList=document.getElementById('promo-entries-list');
+    let password='';
+    let isClosed=false;
+    let settingsStores=[];
+    let promoItems=[];
+    let editingPromoIndex=null;
+    let promoMode='regular';
+
+    async function request(path,options={}){
+      const response=await fetch(new URL(path,API),{
+        ...options,
+        headers:{...(options.headers||{}),Authorization:`Bearer ${password}`},
+        cache:'no-store',
+      });
+      const result=await response.json().catch(()=>({}));
+      if(!response.ok){
+        const error=new Error(result.error||'Nu s-a putut contacta serverul.');
+        error.status=response.status;
+        throw error;
+      }
+      return result;
+    }
+
+    function render(status){
+      isClosed=status.closed===true;
+      stateLabel.textContent=status.message|| (isClosed?'Comenzile sunt închise.':'Comenzile sunt deschise.');
+      stateLabel.classList.toggle('closed',isClosed);
+      toggleButton.textContent=isClosed?'Deschide comenzile':'Închide comenzile';
+      controls.hidden=false;
+    }
+
+    async function openAdmin(){
+      render(await request('status'));
+      login.hidden=true;
+      await refreshPendingReviews();
+      await refreshPromoEntries();
+      await loadSettings();
+    }
+
+    async function restoreAdminSession(){
+      let savedSession='';
+      try{
+        savedSession=localStorage.getItem(ADMIN_SESSION_KEY)||'';
+      }catch(error){
+        console.warn('Sesiunea salvată nu poate fi citită:',error);
+        return;
+      }
+      if(!savedSession)return;
+      password=savedSession;
+      try{
+        const renewedSession=await request('admin/auth',{method:'POST'});
+        if(typeof renewedSession.sessionToken!=='string'||!/^[\da-f]{64}$/u.test(renewedSession.sessionToken)){
+          throw new Error('Serverul nu a returnat o sesiune validă.');
+        }
+        password=renewedSession.sessionToken;
+        try{localStorage.setItem(ADMIN_SESSION_KEY,password);}catch(error){
+          console.warn('Sesiunea reînnoită nu a putut fi salvată:',error);
+        }
+        await openAdmin();
+      }catch(error){
+        password='';
+        if(error.status===401){
+          try{localStorage.removeItem(ADMIN_SESSION_KEY);}catch(storageError){
+            console.warn('Sesiunea expirată nu a putut fi ștearsă:',storageError);
+          }
+          message.textContent='Sesiunea a expirat. Introdu parola pentru a te autentifica din nou.';
+        }else{
+          message.textContent='Sesiunea salvată nu a putut fi verificată. Verifică internetul și reîncarcă pagina.';
+          console.error('Nu s-a putut verifica sesiunea de administrare:',error);
+        }
+      }
+    }
+
+    function renderPendingReviews(reviews){
+      pendingReviews.replaceChildren();
+      if(!reviews.length){
+        reviewMessage.textContent='Nu sunt recenzii în așteptare.';
+        return;
+      }
+      reviewMessage.textContent=`Recenzii care necesită aprobare: ${reviews.length}`;
+      for(const review of reviews){
+        const card=document.createElement('article');
+        card.className='pending-review';
+        const heading=document.createElement('h3');
+        heading.textContent=review.name||'Client anonim';
+        const ratings=document.createElement('p');
+        ratings.textContent=`Comanda: ${'★'.repeat(review.rating)}${'☆'.repeat(5-review.rating)} · Livrare: ${'★'.repeat(review.speedRating)}${'☆'.repeat(5-review.speedRating)}`;
+        const comment=document.createElement('p');
+        comment.textContent=review.comment;
+        const date=document.createElement('small');
+        date.textContent=new Date(review.createdAt).toLocaleString('ro-MD');
+        const actions=document.createElement('div');
+        actions.className='review-actions';
+        for(const [action,label,className] of [['approve','Aprobă',''],['reject','Respinge','reject']]){
+          const button=document.createElement('button');
+          button.type='button';
+          button.textContent=label;
+          if(className)button.className=className;
+          button.addEventListener('click',()=>moderateReview(review.id,action,button));
+          actions.append(button);
+        }
+        card.append(heading,ratings,comment,date,actions);
+        pendingReviews.append(card);
+      }
+    }
+
+    async function refreshPendingReviews(){
+      reviewMessage.textContent='Se încarcă recenziile…';
+      try{
+        const result=await request('admin/reviews');
+        renderPendingReviews(Array.isArray(result.reviews)?result.reviews:[]);
+      }catch(error){
+        reviewMessage.textContent=error.message;
+      }
+    }
+
+    function renderPromoEntries(entries){
+      promoEntriesList.replaceChildren();
+      if(!entries.length){
+        promoEntriesMessage.textContent='Nu există coduri promoționale active introduse de clienți.';
+        return;
+      }
+      promoEntriesMessage.textContent=`Clienți cu cod activ: ${entries.length}`;
+      for(const entry of entries){
+        const card=document.createElement('article');
+        card.className='promo-entrant';
+        const heading=document.createElement('h3');
+        heading.textContent=`${entry.code} · ${entry.phone}`;
+        const type=document.createElement('p');
+        const rewardDescription=entry.reward
+          ?`Reducere de ${entry.reward} lei la livrarea a ${entry.rewardOrder}-a`
+          :'';
+        const discountDescription=entry.discount
+          ?`Reducere de ${entry.discount} lei (o singură dată în 30 de zile)`
+          :'';
+        type.textContent=[discountDescription,rewardDescription].filter(Boolean).join(' + ');
+        const expiry=document.createElement('p');
+        expiry.textContent=entry.expiresAt
+          ?`Expiră în ${entry.daysRemaining} ${entry.daysRemaining===1?'zi':'zile'} · ${new Date(entry.expiresAt).toLocaleString('ro-MD')}`
+          :'';
+        card.append(heading,type,expiry);
+        promoEntriesList.append(card);
+      }
+    }
+
+    async function refreshPromoEntries(){
+      promoEntriesMessage.textContent='Se încarcă lista…';
+      try{
+        const result=await request('admin/promo-entries');
+        if(!Array.isArray(result.entries))throw new Error('Lista codurilor promoționale nu este validă.');
+        renderPromoEntries(result.entries);
+      }catch(error){
+        promoEntriesMessage.textContent=error.message;
+      }
+    }
+
+    async function moderateReview(id,action,button){
+      if(action==='reject'&&!window.confirm('Respingi și ștergi definitiv această recenzie?'))return;
+      const card=button.closest('.pending-review');
+      const actionButtons=card.querySelectorAll('button');
+      actionButtons.forEach(actionButton=>{actionButton.disabled=true;});
+      try{
+        await request(`admin/reviews/${encodeURIComponent(id)}`,{
+          method:'POST',
+          headers:{'Content-Type':'application/json'},
+          body:JSON.stringify({action}),
+        });
+        card.remove();
+        const remaining=pendingReviews.querySelectorAll('.pending-review').length;
+        reviewMessage.textContent=remaining
+          ?`Recenzii care necesită aprobare: ${remaining}`
+          :'Nu sunt recenzii în așteptare.';
+      }catch(error){
+        message.textContent=error.message;
+        actionButtons.forEach(actionButton=>{actionButton.disabled=false;});
+      }
+    }
+
+    login.addEventListener('submit',async event=>{
+      event.preventDefault();
+      message.textContent='';
+      password=passwordInput.value;
+      login.querySelector('button').disabled=true;
+      let sessionCreated=false;
+      let sessionSaveWarning='';
+      try{
+        const authentication=await request('admin/auth',{method:'POST'});
+        if(typeof authentication.sessionToken==='string'&&/^[\da-f]{64}$/u.test(authentication.sessionToken)){
+          password=authentication.sessionToken;
+          sessionCreated=true;
+          try{
+            localStorage.setItem(ADMIN_SESSION_KEY,password);
+          }catch(error){
+            console.error('Sesiunea nu a putut fi salvată pe acest dispozitiv:',error);
+            sessionSaveWarning='Autentificarea a reușit, dar sesiunea nu a putut fi păstrată pe acest dispozitiv.';
+          }
+        }else if(authentication.ok===true){
+          sessionCreated=true;
+          sessionSaveWarning='Pentru a păstra autentificarea 30 de zile, trebuie actualizat și Worker-ul Cloudflare.';
+        }else{
+          throw new Error('Serverul nu a returnat o sesiune validă.');
+        }
+        try{
+          localStorage.setItem(ADMIN_DEVICE_MARKER_KEY,'true');
+        }catch(error){
+          console.error('Nu s-a putut salva excluderea statistică pentru acest dispozitiv:',error);
+          sessionSaveWarning='Autentificarea a reușit, dar acest browser nu a putut salva toate preferințele dispozitivului.';
+        }
+        await openAdmin();
+        if(sessionSaveWarning)message.textContent=sessionSaveWarning;
+      }catch(error){
+        if(!sessionCreated){
+          password='';
+          passwordInput.value='';
+        }else if(error.status===401){
+          password='';
+          try{localStorage.removeItem(ADMIN_SESSION_KEY);}catch(storageError){
+            console.warn('Sesiunea invalidă nu a putut fi ștearsă:',storageError);
+          }
+        }
+        message.textContent=error.message;
+      }finally{
+        login.querySelector('button').disabled=false;
+      }
+    });
+
+    toggleButton.addEventListener('click',async()=>{
+      if(!isClosed&&!window.confirm('Închizi comenzile pentru toți clienții?'))return;
+      toggleButton.disabled=true;
+      message.textContent='';
+      try{
+        render(await request('admin/status',{
+          method:'POST',
+          headers:{'Content-Type':'application/json'},
+          body:JSON.stringify({closed:!isClosed}),
+        }));
+      }catch(error){
+        message.textContent=error.message;
+      }finally{
+        toggleButton.disabled=false;
+      }
+    });
+
+    document.getElementById('promo-entries-refresh').addEventListener('click',refreshPromoEntries);
+
+    statisticsButton.addEventListener('click',async()=>{
+      statisticsButton.disabled=true;
+      statisticsResult.hidden=false;
+      statisticsResult.textContent='Se încarcă statistica…';
+      try{
+        const result=await request('admin/statistics');
+        const periods=[
+          ['day','Astăzi'],
+          ['week','Săptămâna aceasta'],
+          ['month','Luna aceasta'],
+          ['year','Anul acesta'],
+          ['ordersDay','Comenzi astăzi'],
+          ['ordersWeek','Comenzi săptămâna aceasta'],
+          ['ordersMonth','Comenzi luna aceasta'],
+          ['ordersYear','Comenzi anul acesta'],
+        ];
+        if(periods.some(([key])=>!Number.isInteger(result[key])||result[key]<0)
+          ||['salesDayCents','salesWeekCents','salesMonthCents','salesYearCents'].some(key=>!Number.isSafeInteger(result[key])||result[key]<0)
+          ||!Number.isInteger(result.approvedReviews)||result.approvedReviews<0
+          ||(result.averageRating!==null&&(!Number.isFinite(result.averageRating)||result.averageRating<1||result.averageRating>5)))throw new Error('Statisticile primite nu sunt valide.');
+        const lines=periods.map(([key,label])=>{
+          const line=document.createElement('p');
+          line.textContent=`${label}: ${new Intl.NumberFormat('ro-MD').format(result[key])}`;
+          return line;
+        });
+        const reviews=document.createElement('p');
+        reviews.textContent=`Recenzii aprobate: ${new Intl.NumberFormat('ro-MD').format(result.approvedReviews)} · Media: ${result.averageRating===null?'—':`${new Intl.NumberFormat('ro-MD',{maximumFractionDigits:2}).format(result.averageRating)} / 5`}`;
+        const sales=[
+          ['salesDayCents','Valoare de plată confirmată astăzi'],
+          ['salesWeekCents','Valoare de plată confirmată săptămâna aceasta'],
+          ['salesMonthCents','Valoare de plată confirmată luna aceasta'],
+          ['salesYearCents','Valoare de plată confirmată anul acesta'],
+        ].map(([key,label])=>{
+          const line=document.createElement('p');
+          line.textContent=`${label}: ${new Intl.NumberFormat('ro-MD',{minimumFractionDigits:0,maximumFractionDigits:2}).format(result[key]/100)} lei`;
+          return line;
+        });
+        statisticsResult.replaceChildren(...lines,reviews,...sales);
+      }catch(error){
+        statisticsResult.replaceChildren(document.createTextNode(error.message));
+      }finally{
+        statisticsButton.disabled=false;
+      }
+    });
+
+    resetVisitsButton.addEventListener('click',async()=>{
+      if(!window.confirm('Resetezi numărul vizitelor la zero? Comenzile, vânzările și recenziile nu vor fi modificate.'))return;
+      resetVisitsButton.disabled=true;
+      statisticsResetMessage.textContent='Se resetează numărul vizitelor…';
+      try{
+        await request('admin/statistics/reset-visits',{method:'POST'});
+        statisticsResetMessage.textContent='Numărul vizitelor a fost resetat la zero.';
+        statisticsButton.click();
+      }catch(error){
+        statisticsResetMessage.textContent=error.message;
+      }finally{
+        resetVisitsButton.disabled=false;
+      }
+    });
+
+    function renderDeliveryFees(fees){
+      deliveryFees.replaceChildren();
+      for(const [locality,fee] of Object.entries(fees)){
+        const row=document.createElement('div');
+        row.className='settings-row';
+        const name=document.createElement('input');
+        name.type='text';
+        name.maxLength=80;
+        name.required=true;
+        name.value=locality;
+        name.setAttribute('aria-label','Numele localității');
+        const amount=document.createElement('input');
+        amount.type='number';
+        amount.min='0';
+        amount.max='2000';
+        amount.step='1';
+        amount.required=true;
+        amount.value=fee;
+        amount.setAttribute('aria-label',`Tarif pentru ${locality}`);
+        const remove=document.createElement('button');
+        remove.type='button';
+        remove.textContent='Șterge';
+        remove.setAttribute('aria-label',`Șterge localitatea ${locality}`);
+        remove.addEventListener('click',()=>row.remove());
+        row.append(name,amount,remove);
+        deliveryFees.append(row);
+      }
+    }
+
+    function renderSettings(settings){
+      renderDeliveryFees(settings.deliveryFees);
+      settingsStores=Object.entries(settings.stores);
+      storeSettings.replaceChildren(...settingsStores.map(([store,setting])=>{
+        const row=document.createElement('div');
+        row.className='store-setting';
+        const name=document.createElement('strong');
+        name.textContent=store;
+        const enabledLabel=document.createElement('label');
+        const enabled=document.createElement('input');
+        enabled.type='checkbox';
+        enabled.checked=setting.enabled;
+        enabled.dataset.storeEnabled='';
+        enabledLabel.append(enabled,document.createTextNode('Disponibil'));
+        const opening=document.createElement('input');
+        opening.type='time';
+        opening.value=setting.opening;
+        opening.dataset.storeOpening='';
+        opening.setAttribute('aria-label',`Deschiderea ${store}`);
+        const closing=document.createElement('input');
+        closing.type='time';
+        closing.value=setting.closing;
+        closing.dataset.storeClosing='';
+        closing.setAttribute('aria-label',`Închiderea ${store}`);
+        row.append(name,enabledLabel,opening,closing);
+        row.dataset.store=store;
+        return row;
+      }));
+      renderPromoSettings(settings.promos);
+      announcementInput.value=settings.announcement;
+    }
+
+    function renderPromoSettings(promos){
+      promoItems=promos.map(promo=>({...promo}));
+      promoList.replaceChildren();
+      const activePromos=promoItems
+        .map((promo,index)=>({promo,index}))
+        .filter(({promo})=>promo.enabled);
+      for(const {promo,index} of activePromos){
+        const row=document.createElement('article');
+        row.className='promo-setting';
+        const info=document.createElement('div');
+        info.className='promo-setting-info';
+        const heading=document.createElement('h4');
+        heading.className='promo-setting-code';
+        heading.textContent=promo.code;
+        const amount=document.createElement('p');
+        amount.className='promo-setting-value';
+        const descriptions=[];
+        if(promo.discount>0)descriptions.push(`${promo.discount} lei o singură dată în 30 de zile`);
+        if(promo.reward>0)descriptions.push(`${promo.reward} lei la livrarea a ${promo.rewardOrder||5}-a`);
+        amount.textContent=`Reducere ${descriptions.join(' + ')}`;
+        info.append(heading,amount);
+        const actions=document.createElement('div');
+        actions.className='promo-actions';
+        const edit=document.createElement('button');
+        edit.type='button';
+        edit.textContent='✏️';
+        edit.setAttribute('aria-label',`Modifică codul ${promo.code}`);
+        edit.addEventListener('click',()=>editPromo(index));
+        const remove=document.createElement('button');
+        remove.type='button';
+        remove.className='promo-delete';
+        remove.textContent='Șterge';
+        remove.setAttribute('aria-label',`Șterge codul ${promo.code}`);
+        remove.addEventListener('click',()=>deletePromo(index,remove));
+        actions.append(edit,remove);
+        row.append(info,actions);
+        promoList.append(row);
+      }
+      promoEmpty.hidden=activePromos.length>0;
+      resetPromoForm();
+    }
+
+    function resetPromoForm(){
+      editingPromoIndex=null;
+      promoMode='regular';
+      promoForm.reset();
+      promoForm.hidden=true;
+      promoCodeInput.value='';
+      promoDiscountInput.value='5';
+      promoSaveButton.textContent='Salvează codul';
+      promoCancelButton.hidden=true;
+      promoOrderField.hidden=true;
+      promoModeNote.hidden=true;
+    }
+
+    function editPromo(index){
+      const promo=promoItems[index];
+      if(!promo)return;
+      editingPromoIndex=index;
+      promoMode=promo.reward>0?'selected-order':'regular';
+      promoForm.hidden=false;
+      promoCodeInput.value=promo.code;
+      promoDiscountInput.value=String(promoMode==='selected-order'?promo.reward:promo.discount);
+      promoOrderInput.value=String(promo.rewardOrder||5);
+      promoSaveButton.textContent='Salvează modificările';
+      promoCancelButton.hidden=false;
+      promoOrderField.hidden=promoMode!=='selected-order';
+      promoModeNote.hidden=promoMode!=='selected-order';
+      promoForm.scrollIntoView({behavior:'smooth',block:'center'});
+      promoCodeInput.focus();
+    }
+
+    function openPromoForm(mode){
+      resetPromoForm();
+      promoMode=mode;
+      promoForm.hidden=false;
+      promoOrderField.hidden=mode!=='selected-order';
+      promoModeNote.hidden=mode!=='selected-order';
+      promoMessage.textContent='';
+      promoForm.scrollIntoView({behavior:'smooth',block:'center'});
+      promoCodeInput.focus();
+    }
+
+    async function savePromoChanges(nextPromos,successMessage){
+      const currentSettings=await request('admin/settings');
+      const saved=await request('admin/settings',{
+        method:'POST',
+        headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({...currentSettings,promos:nextPromos}),
+      });
+      renderPromoSettings(saved.promos);
+      promoMessage.textContent=successMessage;
+    }
+
+    async function deletePromo(index,button){
+      const promo=promoItems[index];
+      if(!promo||!window.confirm(`Ștergi codul ${promo.code}?`))return;
+      button.disabled=true;
+      promoMessage.textContent='Se șterge codul…';
+      try{
+        const nextPromos=promoItems.filter((_,itemIndex)=>itemIndex!==index);
+        await savePromoChanges(nextPromos,'Codul a fost șters.');
+      }catch(error){
+        promoMessage.textContent=error.message;
+        button.disabled=false;
+      }
+    }
+
+    async function loadSettings(){
+      settingsMessage.textContent='Se încarcă setările…';
+      try{
+        renderSettings(await request('admin/settings'));
+        settingsMessage.textContent='';
+      }catch(error){
+        settingsMessage.textContent=error.message;
+      }
+    }
+
+    function collectSettingsForm(){
+      const current={deliveryFees:{},stores:{},promos:promoItems,announcement:announcementInput.value};
+      for(const row of deliveryFees.children){
+        const locality=row.children[0].value.trim();
+        if(!locality||!row.children[1].value.trim()||Object.hasOwn(current.deliveryFees,locality)){
+          throw new Error('Completează un nume și un tarif unic pentru fiecare localitate.');
+        }
+        current.deliveryFees[locality]=Number(row.children[1].value);
+      }
+      for(const row of storeSettings.children){
+        current.stores[row.dataset.store]={
+          enabled:row.querySelector('[data-store-enabled]').checked,
+          opening:row.querySelector('[data-store-opening]').value,
+          closing:row.querySelector('[data-store-closing]').value,
+        };
+      }
+      return current;
+    }
+
+    function collectDeliveryFees(){
+      const current={};
+      for(const row of deliveryFees.children){
+        const locality=row.children[0].value.trim();
+        const feeText=row.children[1].value.trim();
+        const fee=Number(feeText);
+        if(!locality||!feeText||Object.hasOwn(current,locality)){
+          throw new Error('Completează un nume și un tarif unic pentru fiecare localitate.');
+        }
+        if(!Number.isInteger(fee)||fee<0||fee>2000){
+          throw new Error('Tariful fiecărei localități trebuie să fie un număr întreg între 0 și 2000 lei.');
+        }
+        current[locality]=fee;
+      }
+      if(!Object.keys(current).length)throw new Error('Păstrează cel puțin o localitate cu tarif.');
+      return current;
+    }
+
+    document.getElementById('add-locality').addEventListener('click',()=>{
+      let current;
+      try{
+        current=collectSettingsForm();
+      }catch(error){
+        settingsMessage.textContent=error.message;
+        return;
+      }
+      current.deliveryFees[`Localitate ${Object.keys(current.deliveryFees).length+1}`]=0;
+      renderSettings(current);
+      deliveryFees.lastElementChild?.children[0].focus();
+    });
+
+    document.getElementById('save-localities').addEventListener('click',async()=>{
+      const saveButton=document.getElementById('save-localities');
+      saveButton.disabled=true;
+      localitiesMessage.textContent='Se salvează tarifele și localitățile…';
+      try{
+        const nextDeliveryFees=collectDeliveryFees();
+        const currentSettings=await request('admin/settings');
+        const saved=await request('admin/settings',{
+          method:'POST',
+          headers:{'Content-Type':'application/json'},
+          body:JSON.stringify({...currentSettings,deliveryFees:nextDeliveryFees}),
+        });
+        renderDeliveryFees(saved.deliveryFees);
+        localitiesMessage.textContent='Tarifele și localitățile au fost salvate.';
+      }catch(error){
+        localitiesMessage.textContent=error.message;
+      }finally{
+        saveButton.disabled=false;
+      }
+    });
+
+    document.getElementById('add-regular-promo').addEventListener('click',()=>openPromoForm('regular'));
+    document.getElementById('add-selected-order-promo').addEventListener('click',()=>openPromoForm('selected-order'));
+
+    promoForm.addEventListener('submit',async event=>{
+      event.preventDefault();
+      promoSaveButton.disabled=true;
+      promoMessage.textContent='Se salvează codul…';
+      try{
+        const code=promoCodeInput.value.trim().toUpperCase();
+        const discount=Number(promoDiscountInput.value);
+        if(!/^[A-Z0-9_-]{3,32}$/u.test(code)){
+          throw new Error('Codul trebuie să conțină 3–32 litere, cifre, cratime sau liniuțe de subliniere.');
+        }
+        if(![5,10,20,30,40,50].includes(discount)){
+          throw new Error('Alege suma reducerii.');
+        }
+        const rewardOrder=promoMode==='selected-order'?Number(promoOrderInput.value):5;
+        if(promoMode==='selected-order'&&(!Number.isInteger(rewardOrder)||rewardOrder<2||rewardOrder>10)){
+          throw new Error('Alege livrarea de la a 2-a până la a 10-a.');
+        }
+        if(promoItems.some((promo,index)=>promo.code===code&&index!==editingPromoIndex)){
+          throw new Error('Acest cod există deja.');
+        }
+        if(editingPromoIndex===null&&promoItems.length>=50){
+          throw new Error('Poți configura cel mult 50 de coduri promoționale.');
+        }
+        const nextPromo={
+          code,
+          enabled:true,
+          discount:promoMode==='regular'?discount:0,
+          reward:promoMode==='selected-order'?discount:0,
+          rewardOrder,
+        };
+        const nextPromos=editingPromoIndex===null
+          ?[...promoItems,nextPromo]
+          :promoItems.map((promo,index)=>index===editingPromoIndex?nextPromo:promo);
+        await savePromoChanges(nextPromos,editingPromoIndex===null?'Codul a fost salvat și este activ.':'Modificările au fost salvate.');
+      }catch(error){
+        promoMessage.textContent=error.message;
+      }finally{
+        promoSaveButton.disabled=false;
+      }
+    });
+    promoCancelButton.addEventListener('click',resetPromoForm);
+
+    document.getElementById('save-settings').addEventListener('click',async()=>{
+      const saveButton=document.getElementById('save-settings');
+      saveButton.disabled=true;
+      settingsMessage.textContent='Se salvează setările…';
+      try{
+        const nextSettings=collectSettingsForm();
+        const saved=await request('admin/settings',{
+          method:'POST',
+          headers:{'Content-Type':'application/json'},
+          body:JSON.stringify(nextSettings),
+        });
+        renderSettings(saved);
+        settingsMessage.textContent='Setările au fost salvate.';
+      }catch(error){
+        settingsMessage.textContent=error.message;
+      }finally{
+        saveButton.disabled=false;
+      }
+    });
+
+    document.getElementById('logout').addEventListener('click',async()=>{
+      let logoutMessage='';
+      try{
+        await request('admin/logout',{method:'POST'});
+      }catch(error){
+        logoutMessage='Sesiunea locală a fost ștearsă, dar serverul nu a putut confirma ieșirea.';
+        console.error('Nu s-a putut confirma ieșirea din administrare:',error);
+      }
+      password='';
+      passwordInput.value='';
+      try{localStorage.removeItem(ADMIN_SESSION_KEY);}catch(error){
+        console.error('Sesiunea locală nu a putut fi ștearsă:',error);
+        logoutMessage='Nu s-a putut șterge sesiunea locală din acest browser.';
+      }
+      controls.hidden=true;
+      login.hidden=false;
+      message.textContent=logoutMessage;
+      passwordInput.focus();
+    });
+
+    restoreAdminSession();
+  </script>
+</body>
+</html>
