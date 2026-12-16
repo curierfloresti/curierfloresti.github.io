@@ -119,7 +119,11 @@
     .app-download:focus-visible,.ios-download:focus-visible { outline:2px solid var(--green); outline-offset:3px; border-radius:5px; }
     main { width:min(920px,calc(100% - 28px)); margin:38px auto 8px; }
     .intro { max-width:660px; margin:0 0 26px; }
-    .hero-image { width:100%; height:auto; object-fit:contain; display:block; border:1px solid rgba(255,255,255,.82); border-radius:26px; box-shadow:0 18px 45px rgba(39,70,52,.14); margin-bottom:18px; }
+    .hero-image-wrap { position:relative; margin-bottom:18px; }
+    .hero-image { width:100%; height:auto; object-fit:contain; display:block; border:1px solid rgba(255,255,255,.82); border-radius:26px; box-shadow:0 18px 45px rgba(39,70,52,.14); }
+    .hero-phone-number-mask { display:none; }
+    body.orders-closed .hero-phone-number-mask { position:absolute; left:10.8%; top:86.6%; display:block; width:27%; height:7.6%; border-radius:5px; background:linear-gradient(180deg,#fa302f 0%,#ed2826 48%,#dd2824 100%); box-shadow:inset 0 1px 2px rgba(255,255,255,.2),0 1px 3px rgba(113,0,0,.24); }
+    body.orders-closed #phone-contact,body.orders-closed #flower-call-note,body.orders-closed #alcohol-call-note { display:none!important; }
     .visually-hidden { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; border:0; }
     .scratch-event[hidden],.hero-image[hidden],.scratch-stage[hidden],.scratch-result[hidden] { display:none; }
     .scratch-event { margin:0 0 18px; }
@@ -369,7 +373,7 @@
           <button class="scratch-banner-button" id="scratch-open" type="button" aria-label="Răzuiește acum"></button>
         </div>
       </div>
-      <img class="hero-image" src="assets/curier-livrare-floresti-2026.jpeg" alt="Livrări în Florești și satele din apropiere: flori, mâncare și medicamente. Telefon 060 304 052.">
+      <div class="hero-image-wrap"><img class="hero-image" src="assets/curier-livrare-floresti-2026.jpeg" alt="Livrări în Florești și satele din apropiere: flori, mâncare și medicamente. Telefon 060 304 052."><span class="hero-phone-number-mask" aria-hidden="true"></span></div>
       <h1 class="visually-hidden">Curier Rapid Florești</h1>
     </section>
     <dialog class="scratch-dialog" id="scratch-dialog" aria-label="Răzuiește acum">
@@ -419,7 +423,7 @@
       <div class="delivery-price" id="delivery-price" aria-live="polite">Alege localitatea pentru a vedea costul livrării.</div>
       <div class="delivery-price" id="payment-total" aria-live="polite" hidden></div>
       <button class="submit" id="submit-button" type="submit">Trimite comanda&nbsp; →</button>
-      <p class="privacy">Datele introduse vor fi folosite pentru procesarea și confirmarea comenzii.<span id="phone-contact"><br>Pentru informații și neclarități, apelați la tel. <a href="tel:060304052">060304052</a>.</span></p>
+      <p class="privacy">Datele introduse vor fi folosite pentru procesarea și confirmarea comenzii.<span id="phone-contact" hidden><br>Pentru informații și neclarități, apelați la tel. <a href="tel:060304052">060304052</a>.</span></p>
     </form>
     <section class="panel glass delivery-areas" aria-labelledby="delivery-areas-heading">
       <h2 id="delivery-areas-heading">Zone de livrare în raionul Florești</h2>
@@ -790,6 +794,7 @@
       'Izvoare':'Извоаре','Domulgeni':'Домулжень','Temeleuți':'Темелеуць','Ștefănești':'Штефэнешть'
     };
     const heroImage=document.querySelector('.hero-image'),HERO_IMAGES={ro:'assets/curier-livrare-floresti-2026.jpeg',ru:'assets/curier-livrare-floresti-ru-2026.jpeg'};
+    function updateHeroImageAlt(){heroImage.alt=currentLanguage==='ru'?'Доставка во Флорешть и близлежащие сёла: цветы, еда и лекарства.'+(ordersOpen?' Телефон 060 304 052.':''):'Livrări în Florești și satele din apropiere: flori, mâncare și medicamente.'+(ordersOpen?' Telefon 060 304 052.':'');}
     let currentLanguage='ro',reviewOrderTokens=[],refreshScratch=()=>{};
     try{currentLanguage=localStorage.getItem('comenzi-magazine-language')==='ru'?'ru':'ro';}catch(error){console.warn('Preferința de limbă nu poate fi citită:',error);}
     const originalTextNodes=new WeakMap(),staticTextNodes=[],staticAttributes=[];
@@ -834,9 +839,7 @@
       staticAttributes.forEach(({element,attribute,value})=>{
         if(element.isConnected)element.setAttribute(attribute,translateText(value));
       });
-      heroImage.alt=currentLanguage==='ru'
-        ?'Доставка во Флорешть и близлежащие сёла: цветы, еда и лекарства. Телефон 060 304 052.'
-        :'Livrări în Florești și satele din apropiere: flori, mâncare și medicamente. Telefon 060 304 052.';
+      updateHeroImageAlt();
       document.title=translateText('Curier Florești, Moldova | Livrare la domiciliu');
       document.querySelector('meta[name="description"]').content=translateText('Comandă pizza, sushi, shaorma, dulciuri, produse farmaceutice și alte produse din magazinele din Florești. Livrăm în Florești, Vărvăreuca, Ghindești, Mărculești, Lunga și satele apropiate.');
       document.querySelector('meta[property="og:locale"]').content=currentLanguage==='ru'?'ru_MD':'ro_MD';
@@ -1368,8 +1371,7 @@
     });
     const phoneContact=document.getElementById('phone-contact');
     const chisinauTime=new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Chisinau',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
-    function updatePhoneContactVisibility(){const timeParts=chisinauTime.formatToParts(new Date()),hour=Number(timeParts.find(part=>part.type==='hour').value),minute=Number(timeParts.find(part=>part.type==='minute').value),minutesSinceMidnight=hour*60+minute;phoneContact.hidden=minutesSinceMidnight<9*60||minutesSinceMidnight>=22*60;}
-    updatePhoneContactVisibility();
+    function updatePhoneContactVisibility(){const timeParts=chisinauTime.formatToParts(new Date()),hour=Number(timeParts.find(part=>part.type==='hour').value),minute=Number(timeParts.find(part=>part.type==='minute').value),minutesSinceMidnight=hour*60+minute;phoneContact.hidden=!ordersOpen||minutesSinceMidnight<9*60||minutesSinceMidnight>=22*60;}
     window.setInterval(updatePhoneContactVisibility,30_000);
     const STORE_ASSETS={Bravo:'assets/bravo-user-optimized.webp','Amore Sushi':'assets/amore-sushi-new-optimized.webp',Panda:'assets/panda-user-optimized.webp',Farmacie:'assets/farmacie-new-optimized.webp','Magazin de flori':'assets/flori-buchet-cadou.png','Șampanie și băuturi alcoolice':'assets/sampanie-pahare.png',Davidan:'assets/davidan-store.png','Casa perfectă și curată':'assets/casa-perfecta-si-curata.png'};
     function setStoreImage(image,source){let fallbackUsed=false;image.hidden=false;image.onerror=()=>{if(fallbackUsed){image.hidden=true;return;}fallbackUsed=true;image.src=source;};image.src=catalogImageUrl(source);}
@@ -2150,7 +2152,7 @@
       for(const line of lines){const match=line.match(/([\d][\d\s\u00a0\u202f]*(?:[,.]\d{1,2})?)\s*(?:MDL|lei|леев|лей|лея)\s*$/iu);if(!match){complete=false;continue;}const lineCents=parseAmount(match[1]);if(lineCents===null){complete=false;continue;}cents+=lineCents;}
       return {cents,complete};
     }
-    function updateStoreCards(){const firstStore=orderByStore.keys().next().value;document.querySelectorAll('.store-card').forEach(card=>{const has=orderByStore.has(card.dataset.store),hours=STORE_HOURS[card.dataset.store],closed=!ordersOpen||!isStoreOpen(card.dataset.store),disabled=closed,description=card.querySelector('[data-store-description]'),status=card.querySelector('.store-status');if(description)description.textContent=translateText(description.dataset.storeDescription);card.classList.toggle('orders-closed',!ordersOpen);card.disabled=disabled;card.setAttribute('aria-disabled',String(disabled));card.setAttribute('aria-pressed',String(has));status.replaceChildren();if(!ordersOpen)status.textContent=translateText('Comenzile sunt închise');else if(STORE_ENABLED[card.dataset.store]===false)status.textContent=translateText('Închis');else if(hours&&closed)status.textContent=`${translateText('Închis · program')} ${hours.label}`;else if(hours){status.append(document.createTextNode(translateText('Deschis')));const closingTime=document.createElement('span');closingTime.className='store-closing-time';closingTime.textContent=`${translateText('Magazinul se va închide la ora')} ${hours.label.split('–')[1]}`;status.append(closingTime);}else status.textContent=translateText(has?(card.dataset.store===firstStore?'Produse salvate ✓ · Inclus în livrare':'Produse salvate ✓ · +10 lei la livrare'):(orderByStore.size?'+10 lei la livrare':'Inclus în livrare'));});
+    function updateStoreCards(){const firstStore=orderByStore.keys().next().value;document.body.classList.toggle('orders-closed',!ordersOpen);updateHeroImageAlt();updatePhoneContactVisibility();document.querySelectorAll('.store-card').forEach(card=>{const has=orderByStore.has(card.dataset.store),hours=STORE_HOURS[card.dataset.store],closed=!ordersOpen||!isStoreOpen(card.dataset.store),disabled=closed,description=card.querySelector('[data-store-description]'),status=card.querySelector('.store-status');if(description)description.textContent=translateText(description.dataset.storeDescription);card.classList.toggle('orders-closed',!ordersOpen);card.disabled=disabled;card.setAttribute('aria-disabled',String(disabled));card.setAttribute('aria-pressed',String(has));status.replaceChildren();if(!ordersOpen)status.textContent=translateText('Comenzile sunt închise');else if(STORE_ENABLED[card.dataset.store]===false)status.textContent=translateText('Închis');else if(hours&&closed)status.textContent=`${translateText('Închis · program')} ${hours.label}`;else if(hours){status.append(document.createTextNode(translateText('Deschis')));const closingTime=document.createElement('span');closingTime.className='store-closing-time';closingTime.textContent=`${translateText('Magazinul se va închide la ora')} ${hours.label.split('–')[1]}`;status.append(closingTime);}else status.textContent=translateText(has?(card.dataset.store===firstStore?'Produse salvate ✓ · Inclus în livrare':'Produse salvate ✓ · +10 lei la livrare'):(orderByStore.size?'+10 lei la livrare':'Inclus în livrare'));});
       const storesContainer=document.getElementById('stores');
       const cards=Array.from(storesContainer.querySelectorAll('.store-card'));
       cards.sort((first,second)=>Number(isStoreOpen(second.dataset.store))-Number(isStoreOpen(first.dataset.store)));
