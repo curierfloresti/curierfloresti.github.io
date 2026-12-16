@@ -96,27 +96,23 @@
     body { margin:0; min-height:100vh; color:var(--ink); font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","Segoe UI",sans-serif; background:radial-gradient(circle at 12% 8%,rgba(164,211,184,.62),transparent 28%),radial-gradient(circle at 92% 18%,rgba(210,229,196,.72),transparent 30%),radial-gradient(circle at 70% 92%,rgba(176,211,198,.48),transparent 32%),#edf2ed; background-attachment:fixed; }
     body.dialog-open { overflow:hidden; }
     html:has(#scratch-dialog[open]),body:has(#scratch-dialog[open]) { overflow:hidden; overscroll-behavior:none; }
-    .top { position:sticky; top:0; z-index:20; min-height:64px; display:flex; flex-direction:column; gap:5px; align-items:center; justify-content:center; text-align:center; padding:10px max(16px,calc((100% - 1080px)/2)); border-bottom:1px solid rgba(255,255,255,.72); background:rgba(247,250,247,.72); backdrop-filter:blur(24px) saturate(180%); -webkit-backdrop-filter:blur(24px) saturate(180%); font-size:clamp(15px,4vw,20px); font-weight:800; letter-spacing:-.03em; box-shadow:0 1px 18px rgba(38,71,54,.04); }
+    .top { position:sticky; top:0; z-index:20; width:100%; padding:0; border:0; background:#fff2d1; box-shadow:0 3px 12px rgba(103,62,20,.16); }
     .admin-announcement { padding:12px 16px; background:#fff3cd; color:#664d03; text-align:center; font-weight:700; }
-    html[lang="ru"] .top > span { white-space:nowrap; font-size:clamp(13px,3.8vw,20px); }
+    .top-banner { position:relative; width:min(100%,672px); margin:0 auto; }
+    .top-banner-image { display:block; width:100%; height:auto; }
     .pull-refresh { position:fixed; z-index:100; top:calc(env(safe-area-inset-top,0px) + 10px); left:50%; display:flex; align-items:center; gap:9px; padding:11px 16px; border:1px solid rgba(255,255,255,.62); border-radius:999px; background:rgba(247,250,250,.72); backdrop-filter:blur(18px) saturate(170%); -webkit-backdrop-filter:blur(18px) saturate(170%); box-shadow:0 8px 24px rgba(28,55,43,.14),inset 0 1px 0 rgba(255,255,255,.72); color:var(--ink); font-size:14px; font-weight:750; white-space:nowrap; opacity:0; pointer-events:none; transform:translate(-50%,calc(-100% - 12px)); transition:opacity .16s ease,transform .16s ease; }
     .pull-refresh.visible { opacity:1; transform:translate(-50%,calc(-100% + var(--pull-distance,0px))); }
     .pull-refresh-spinner { width:16px; height:16px; flex:none; border:2px solid rgba(21,49,40,.22); border-top-color:var(--green); border-radius:50%; }
     .pull-refresh.refreshing .pull-refresh-spinner { animation:pull-refresh-spin .7s linear infinite; }
     @keyframes pull-refresh-spin { to { transform:rotate(360deg); } }
     @media(prefers-reduced-motion:reduce){.pull-refresh,.pull-refresh-spinner{transition:none;animation:none!important;}}
-    .top span { color:var(--green); }
-    .app-downloads { width:100%; display:flex; align-items:center; justify-content:space-between; gap:8px; }
-    .app-download,.ios-download { display:inline-flex; align-items:center; gap:8px; color:var(--green); font-size:12px; font-weight:700; letter-spacing:normal; text-decoration:none; }
-    .language-switch { display:flex; flex:none; align-items:center; gap:4px; padding:3px; border:1px solid rgba(255,255,255,.72); border-radius:999px; background:rgba(255,255,255,.42); }
-    .language-switch button { display:flex; align-items:center; gap:4px; border:0; border-radius:999px; padding:6px 8px; background:transparent; color:var(--muted); font:inherit; font-size:12px; font-weight:700; cursor:pointer; }
-    .language-switch button[aria-pressed="true"] { background:rgba(255,255,255,.8); color:var(--ink); box-shadow:0 2px 8px rgba(28,55,43,.12); }
-    .ios-language-group { display:flex; flex:none; flex-direction:column; align-items:flex-end; gap:4px; }
-    .app-download { min-width:0; text-align:left; }
-    .app-download img { flex:none; width:93px; height:36px; border-radius:5px; object-fit:contain; }
-    .ios-download { display:flex; flex-direction:column; align-items:center; gap:2px; flex:none; border:0; padding:0; background:transparent; font-family:inherit; cursor:pointer; }
-    .ios-download img { width:36px; height:36px; border-radius:8px; }
-    .app-download:focus-visible,.ios-download:focus-visible { outline:2px solid var(--green); outline-offset:3px; border-radius:5px; }
+    .app-downloads { position:absolute; inset:0; pointer-events:none; }
+    .top-action { position:absolute; top:61.25%; height:27.5%; display:block; border:0; border-radius:8px; background:transparent; color:transparent; font-size:0; cursor:pointer; pointer-events:auto; }
+    .app-download { left:3.42%; width:30.8%; }
+    .ios-download { left:36.16%; width:34.1%; }
+    .language-switch { left:72.92%; width:23.5%; height:30%; top:60%; display:flex; align-items:stretch; justify-content:stretch; }
+    .language-switch button { flex:1 1 50%; min-width:0; border:0; padding:0; border-radius:6px; background:transparent; color:transparent; font-size:0; cursor:pointer; }
+    .top-action:focus-visible,.language-switch button:focus-visible { outline:2px solid #843d16; outline-offset:-3px; }
     main { width:min(920px,calc(100% - 28px)); margin:38px auto 8px; }
     .intro { max-width:660px; margin:0 0 26px; }
     .hero-image-wrap { position:relative; margin-bottom:18px; }
@@ -313,8 +309,7 @@
     @keyframes store-snowfall { 0% { top:-36px; opacity:0; transform:translateX(-8px) rotate(0); } 12%,84% { opacity:.9; } 100% { top:calc(100% + 40px); opacity:0; transform:translateX(18px) rotate(300deg); } }
     @keyframes winter-snowfall { 0% { opacity:0; transform:translate3d(-12px,-3vh,0) rotate(0); } 12%,82% { opacity:.78; } 100% { opacity:0; transform:translate3d(28px,112vh,0) rotate(320deg); } }
     .winter-season main,.winter-season footer { position:relative; z-index:1; }
-    .winter-season .top { border-bottom-color:rgba(255,255,255,.9); background:rgba(248,252,255,.8); box-shadow:0 2px 0 rgba(211,174,94,.22),0 1px 18px rgba(38,71,54,.05); }
-    .winter-season .top span::before,.winter-season .top span::after { color:#3989b4; content:"❄"; font-size:.8em; padding:0 .45em; }
+    .winter-season .top { background:#fff2d1; box-shadow:0 3px 12px rgba(103,62,20,.16); }
     .winter-season .hero-image { border-color:#d6eafa; box-shadow:0 18px 45px rgba(40,91,125,.16); }
     .winter-season .step { background:rgba(67,151,194,.14); }
     .winter-season .store-card[aria-pressed="true"] { border-color:rgba(38,123,165,.72); background:rgba(220,240,251,.78); box-shadow:0 0 0 3px rgba(38,123,165,.12); }
@@ -354,15 +349,13 @@
     .locality-check { width:16px; flex:none; text-align:center; font-weight:800; }
     @media(prefers-reduced-motion:reduce){.winter-snow span,.winter-store-snow span{animation:none;opacity:.65;top:20%;}.ios-dialog-opening[open],.ios-dialog-opening[open]::backdrop,.ios-dialog-closing[open],.ios-dialog-closing[open]::backdrop,#product-dialog.store-dialog-opening[open],#product-dialog.store-dialog-opening[open]::backdrop,#product-dialog.store-dialog-closing[open],#product-dialog.store-dialog-closing[open]::backdrop{animation:none;}}
     @media(max-width:650px){#product-dialog .store-dialog-banner img{width:100px;height:79px;}#product-dialog[data-catalog="true"]{position:fixed;top:8px;bottom:auto;margin:0 auto;height:calc(100dvh - 16px);max-height:calc(100dvh - 16px);}#product-dialog[data-store="Farmacie"],#product-dialog[data-store="Magazin de flori"],#product-dialog[data-store="Șampanie și băuturi alcoolice"]{position:fixed;top:var(--manual-store-top,8px);bottom:auto;margin:0 auto;max-height:var(--manual-store-height,calc(100dvh - 16px));}#product-dialog[data-store="Șampanie și băuturi alcoolice"] .store-dialog-copy h2{font-size:23px;line-height:1.12;}#product-dialog[data-store="Șampanie și băuturi alcoolice"] .dialog-content{padding:12px 18px;}#product-dialog[data-store="Șampanie și băuturi alcoolice"] .dialog-content>p{margin:0 0 8px;font-size:14px;line-height:1.3;}#product-dialog[data-store="Șampanie și băuturi alcoolice"] .dialog-content .field{gap:4px;font-size:14px;}}
-    @media(max-width:650px){.top{min-height:0;gap:4px;padding:6px 12px}.top>span{font-size:clamp(14px,3.8vw,18px);line-height:1.15}.app-downloads{gap:5px}.app-download{gap:5px;font-size:11px}.app-download img{width:78px;height:30px}.ios-language-group{flex-direction:row;align-items:center;gap:4px}.ios-download{flex-direction:row;gap:3px;font-size:11px}.ios-download img{width:30px;height:30px}.language-switch{gap:1px;padding:2px}.language-switch button{gap:3px;padding:5px 6px;font-size:11px}}
-    @media(max-width:380px){.top{padding-right:8px;padding-left:8px}.app-download{gap:4px;font-size:10px}.app-download img{width:65px;height:26px}.ios-download{gap:3px;font-size:10px}.ios-download img{width:26px;height:26px}.language-switch button{padding:4px;font-size:10px}}
     @media(max-width:650px){main{margin-top:28px}.stores{grid-template-columns:repeat(2,minmax(0,1fr))}.panel{padding:17px}.hero-image{border-radius:20px}}@media(max-width:460px){.fields{grid-template-columns:1fr}.wide,.delivery-price{grid-column:auto}.store-card{min-height:138px}.amore-category{min-height:86px;padding:10px}.amore-selection-total{padding:9px;font-size:13px}}
   </style>
 </head>
 <body>
   <div class="pull-refresh" id="pull-refresh" role="status" aria-live="polite"><span class="pull-refresh-spinner" aria-hidden="true"></span><span id="pull-refresh-label">Trage pentru reîmprospătare</span></div>
   <div class="winter-snow" aria-hidden="true"><span>❄</span><span>❄</span><span>❄</span><span>❄</span><span>❄</span><span>❄</span><span>❄</span><span>❄</span></div>
-  <header class="top"><span>Curier cu livrare din Florești la tine acasă</span><div class="app-downloads"><a class="app-download" href="./download/Curier-Floresti.apk" download><img src="./assets/android-download-badge.jpeg" alt="">Descarcă pentru Android</a><div class="ios-language-group"><button class="ios-download" id="ios-download" type="button" aria-haspopup="dialog">iOS<img src="./assets/ios-icon.jpeg" alt=""></button><div class="language-switch" role="group" aria-label="Limba"><button type="button" data-language="ro" aria-pressed="true" aria-label="Română">🇷🇴 RO</button><button type="button" data-language="ru" aria-pressed="false" aria-label="Русский">🇷🇺 RU</button></div></div></div></header>
+  <header class="top"><div class="top-banner"><img class="top-banner-image" src="./assets/header-banner.png" alt="Curier Florești. Livrez la tine acasă. Descarcă pentru Android sau iOS. Română sau rusă."><div class="app-downloads"><a class="top-action app-download" href="./download/Curier-Floresti.apk" download aria-label="Descarcă Android">Descarcă Android</a><button class="top-action ios-download" id="ios-download" type="button" aria-label="Descarcă pentru iOS" aria-haspopup="dialog">Descarcă pentru iOS</button><div class="top-action language-switch" role="group" aria-label="Limba"><button type="button" data-language="ro" aria-pressed="true" aria-label="Română">RO</button><button type="button" data-language="ru" aria-pressed="false" aria-label="Русский">RU</button></div></div></div></header>
   <aside id="admin-announcement" class="admin-announcement" role="status" hidden></aside>
   <dialog class="locality-dialog ios-dialog" id="ios-dialog" aria-labelledby="ios-dialog-title"><h2 id="ios-dialog-title">Instalare pe iOS</h2><ol><li>Apasă pe butonul de partajare:<img class="ios-share" src="./assets/ios-share.jpeg" alt="Butonul de partajare"></li><li>Apoi apasă „Afișați mai multe”:<img class="ios-more" src="./assets/ios-more.jpeg" alt="Afișați mai multe"></li><li>Alege „Adăugați la ecranul principal”:<img src="./assets/ios-add-home.jpeg" alt="Adăugați la ecranul principal"></li></ol><form method="dialog"><button type="submit">Închide</button></form></dialog>
   <main>
@@ -513,7 +506,8 @@
     const ORDER_API_URL='https://comenzitelegram.andriangajona.workers.dev/',REVIEW_ORDER_TOKENS_STORAGE_KEY='comenzi-magazine-review-orders',CART_STORAGE_KEY='comenzi-magazine-saved-cart-v1';
     const RU_TEXT={
       'Curier cu livrare din Florești la tine acasă':'Доставка из Флорешть к вам домой',
-      'Descarcă pentru Android':'Скачать для Android',
+      'Descarcă Android':'Скачать Android',
+      'Descarcă pentru iOS':'Скачать для iOS',
       'Română':'Румынский',
       'Limba':'Язык',
       'Instalare pe iOS':'Установка на iOS',
