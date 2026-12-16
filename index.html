@@ -785,6 +785,7 @@
       'Trifănești':'Трифэнешть','Ciutulești':'Чутулешть','Nicolaevca':'Николаевка',
       'Izvoare':'Извоаре','Domulgeni':'Домулжень','Temeleuți':'Темелеуць','Ștefănești':'Штефэнешть'
     };
+    const heroImage=document.querySelector('.hero-image'),HERO_IMAGES={ro:'assets/curier-livrare-floresti-2026.jpeg',ru:'assets/curier-livrare-floresti-ru-2026.jpeg'};
     let currentLanguage='ro',reviewOrderTokens=[],refreshScratch=()=>{};
     try{currentLanguage=localStorage.getItem('comenzi-magazine-language')==='ru'?'ru':'ro';}catch(error){console.warn('Preferința de limbă nu poate fi citită:',error);}
     const originalTextNodes=new WeakMap(),staticTextNodes=[],staticAttributes=[];
@@ -820,6 +821,7 @@
     function setLanguage(language){
       currentLanguage=language==='ru'?'ru':'ro';
       document.documentElement.lang=currentLanguage;
+      heroImage.src=HERO_IMAGES[currentLanguage];
       languageButtons.forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.language===currentLanguage)));
       try{localStorage.setItem('comenzi-magazine-language',currentLanguage);}catch(error){console.warn('Preferința de limbă nu poate fi salvată:',error);}
       staticTextNodes.forEach(node=>{
@@ -828,9 +830,13 @@
       staticAttributes.forEach(({element,attribute,value})=>{
         if(element.isConnected)element.setAttribute(attribute,translateText(value));
       });
+      heroImage.alt=currentLanguage==='ru'
+        ?'Доставка во Флорешть и близлежащие сёла: цветы, еда и лекарства. Телефон 060 304 052.'
+        :'Livrări în Florești și satele din apropiere: flori, mâncare și medicamente. Telefon 060 304 052.';
       document.title=translateText('Curier Florești, Moldova | Livrare la domiciliu');
       document.querySelector('meta[name="description"]').content=translateText('Comandă pizza, sushi, shaorma, dulciuri, produse farmaceutice și alte produse din magazinele din Florești. Livrăm în Florești, Vărvăreuca, Ghindești, Mărculești, Lunga și satele apropiate.');
       document.querySelector('meta[property="og:locale"]').content=currentLanguage==='ru'?'ru_MD':'ro_MD';
+      document.querySelector('meta[property="og:image"]').content=`https://curierfloresti.github.io/${HERO_IMAGES[currentLanguage]}`;
       document.querySelector('meta[property="og:title"]').content=document.title;
       document.querySelector('meta[property="og:description"]').content=translateText('Comandă pizza, sushi, shaorma, dulciuri, produse farmaceutice și alte produse din magazinele din Florești. Livrăm în Florești, Vărvăreuca, Ghindești, Mărculești, Lunga și satele apropiate.');
       document.querySelector('meta[property="og:site_name"]').content=translateText('Curier Florești');
