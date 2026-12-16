@@ -169,17 +169,10 @@
     .store-card:hover { transform:translateY(-2px); background:rgba(255,255,255,.68); }
     .store-card:disabled { opacity:.62; cursor:not-allowed; transform:none; }
     .store-card[aria-pressed="true"] { border-color:rgba(36,123,86,.72); background:rgba(220,241,228,.66); box-shadow:0 0 0 3px rgba(36,123,86,.09); }
-    .store-card img { display:block; width:100%; max-width:145px; height:66px; object-fit:contain; border-radius:8px; }
-    .store-card[data-store="Amore Sushi"] img,.store-card[data-store="Șampanie și băuturi alcoolice"] img { object-fit:fill; max-width:150px; height:118px; border-radius:12px; }
-    .store-card[data-store="Șampanie și băuturi alcoolice"] img { object-fit:cover; }
-    .store-card[data-store="Bravo"] img,.store-card[data-store="Farmacie"] img,.store-card[data-store="Panda"] img,.store-card[data-store="Davidan"] img { max-width:170px; height:76px; border-radius:12px; }
-    .store-card[data-store="Bravo"] img { object-fit:cover; }
-    .store-card[data-store="Farmacie"] img { object-fit:contain; }
-    .store-card[data-store="Magazin de flori"] img { max-width:150px; height:118px; object-fit:cover; border-radius:12px; }
+    .store-card img { display:block; width:100%; max-width:150px; height:118px; object-fit:cover; border-radius:12px; }
+    .store-card[data-store="Bravo"] img,.store-card[data-store="Farmacie"] img,.store-card[data-store="Panda"] img,.store-card[data-store="Davidan"] img { object-fit:contain; }
     .age-badge { position:absolute; top:9px; right:9px; display:grid; place-items:center; min-width:34px; height:28px; padding:0 6px; border-radius:999px; background:#842d25; color:#fff; font-size:12px; font-weight:850; }
     .store-card[data-store="Panda"] img { background:#fff; }
-    .store-card[data-store="Davidan"] img { object-fit:contain; object-position:center; }
-    .store-card[data-store="Casa perfectă și curată"] img { object-fit:cover; object-position:center; max-width:170px; height:76px; border-radius:12px; }
     .store-card strong { font-size:15px; }.store-card small { color:var(--muted); font-size:12px; }.store-status { min-height:18px; display:grid; gap:2px; color:var(--green); font-size:12px; font-weight:750; }.store-closing-time { font-size:11px; font-weight:600; }
     .amore-catalog[hidden],.amore-category-grid[hidden],.store-input[hidden] { display:none; }
     .amore-category-grid,.amore-products { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
