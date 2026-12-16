@@ -4,7 +4,7 @@ const STORE_IMAGES=new Set([
   './assets/bravo-user-optimized.webp',
   './assets/amore-sushi-new-optimized.webp',
   './assets/panda-user-optimized.webp',
-  './assets/farmacie-logo-optimized.webp',
+  './assets/farmacie-new-optimized.webp',
   './assets/davidan-store-optimized.webp',
   './assets/casa-perfecta-si-curata-optimized.webp',
   './assets/flori-buchet-cadou-optimized.webp',
