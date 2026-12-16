@@ -3,7 +3,7 @@ const APP_SHELL='./index.html';
 const STORE_IMAGES=new Set([
   './assets/bravo-user-optimized.webp',
   './assets/amore-sushi-user-smaller.webp',
-  './assets/panda-logo-optimized.webp',
+  './assets/panda-user-optimized.webp',
   './assets/farmacie-logo-optimized.webp',
   './assets/davidan-store-optimized.webp',
   './assets/casa-perfecta-si-curata-optimized.webp',
