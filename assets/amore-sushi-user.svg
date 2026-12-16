@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 864 680">
+  <defs>
+    <filter id="soft-focus" x="-10%" y="-10%" width="120%" height="120%">
+      <feGaussianBlur stdDeviation="28"/>
+    </filter>
+    <clipPath id="frame">
+      <rect width="864" height="680" rx="36"/>
+    </clipPath>
+  </defs>
+  <g clip-path="url(#frame)">
+    <image href="amore-sushi-user.png" x="0" y="0" width="864" height="680" preserveAspectRatio="xMidYMid slice" filter="url(#soft-focus)"/>
+    <image href="amore-sushi-user.png" x="177" y="0" width="510" height="680" preserveAspectRatio="none"/>
+  </g>
+</svg>
