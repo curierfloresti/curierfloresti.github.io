@@ -22,6 +22,8 @@ const CHISINAU_DATE_FORMATTER = new Intl.DateTimeFormat('en', {
   day: '2-digit',
 });
 const ALLOWED_STORES = ['Bravo', 'Amore Sushi', 'Panda', 'Farmacie', 'Magazin de flori', 'Șampanie și băuturi alcoolice', 'Samurai Sushi', 'Davidan', 'Casa perfectă și curată'];
+const STORE_DISPLAY_NAMES = { 'Casa perfectă și curată': 'Casa curată' };
+const displayStoreName = store => STORE_DISPLAY_NAMES[store] || store;
 const DELIVERY_FEES = {
   'Florești':50,'Spital':55,'Vărvăreuca':55,'Bobulești':75,'Alexeevca':85,'Gura Camencii':85,'Pensiunea La Iepuraș':85,'Pensiunea La Epuraș':85,'Pensiunea Iepuraș':85,'Mărculești':95,'Lunga':105,'Gura Căinarului':115,'Gvozdova':90,'Cenușa':125,'Roșietici':125,'Ghindești':135,'Prajila':135,'Răduleni Vechi':135,'Rogojeni':135,'Sevirova':145,'Cașunca':165,'Vadeni':155,'Putinești':175,'Ciripcău':185,'Trifănești':185,'Ciutulești':195,'Nicolaevca':205,'Izvoare':225,'Domulgeni':245,'Temeleuți':325,'Ștefănești':345,
 };
@@ -1045,7 +1047,7 @@ export default {
     }
     const closedStore = orders.find(entry => !isStoreAvailable(settings, entry.store));
     if (closedStore) {
-      return json({ ok: false, error: `Magazinul ${closedStore.store} este închis momentan.` }, 409, origin);
+      return json({ ok: false, error: `Magazinul ${displayStoreName(closedStore.store)} este închis momentan.` }, 409, origin);
     }
 
     const storeSurcharge = Math.max(0, orders.length - 1) * 10;
@@ -1135,7 +1137,7 @@ export default {
     const text = [
       '🛍 COMANDĂ NOUĂ',
       ...orders.flatMap(entry => [
-        `\n🏬 ${entry.store}`,
+        `\n🏬 ${displayStoreName(entry.store)}`,
         ...(storePhoneNumbers[entry.store] || []).map(contact => `📞 ${contact.label ? `${contact.label}: ` : ''}${contact.number}`),
         entry.items.trim(),
       ]),

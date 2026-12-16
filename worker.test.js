@@ -976,6 +976,43 @@ test('issues a separate review token for each order accepted by Telegram', async
     .map(([, metadata]) => metadata.totalCents), [19000, 19000]);
 });
 
+test('displays the renamed Casa curată store name in Telegram orders', async t => {
+  const env = createEnv();
+  env.TELEGRAM_BOT_TOKEN = 'test-token';
+  env.TELEGRAM_CHAT_ID = 'test-chat';
+  const telegramMessages = [];
+  t.mock.method(globalThis, 'fetch', async (_url, options) => {
+    telegramMessages.push(JSON.parse(options.body).text);
+    return new Response(JSON.stringify({ ok: true }), { status: 200 });
+  });
+  const settings = await readJson(await worker.fetch(makeRequest('/admin/settings', { password: PASSWORD }), env));
+  settings.stores['Casa perfectă și curată'].opening = '00:00';
+  settings.stores['Casa perfectă și curată'].closing = '23:59';
+  const settingsResponse = await worker.fetch(makeRequest('/admin/settings', {
+    method: 'POST',
+    password: PASSWORD,
+    body: settings,
+  }), env);
+  assert.equal(settingsResponse.status, 200);
+
+  const response = await worker.fetch(makeRequest('/', {
+    method: 'POST',
+    body: {
+      name: 'Ana',
+      phone: '+37360123456',
+      locality: 'Florești',
+      street: 'Strada 1',
+      details: '',
+      deliveryFee: 50,
+      orders: [{ store: 'Casa perfectă și curată', items: 'Detergent' }],
+    },
+  }), env);
+
+  assert.equal(response.status, 200);
+  assert.match(telegramMessages.at(-1), /\n🏬 Casa curată\n/u);
+  assert.doesNotMatch(telegramMessages.at(-1), /\n🏬 Casa perfectă și curată\n/u);
+});
+
 test('accepts the new Pensiunea La Iepuraș and Spital delivery fees', async t => {
   const env = createEnv();
   env.TELEGRAM_BOT_TOKEN = 'test-token';
