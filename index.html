@@ -167,14 +167,17 @@
     .all-stores-closed[hidden] { display:none; }
     .store-card { position:relative; min-height:150px; width:100%; display:flex; flex-direction:column; align-items:center; justify-content:flex-start; gap:7px; border:1px solid rgba(255,255,255,.78); border-radius:18px; background:rgba(255,255,255,.46); color:var(--ink); cursor:pointer; text-align:center; padding:11px; font:inherit; overflow:hidden; box-shadow:inset 0 1px 0 rgba(255,255,255,.92),0 7px 18px rgba(43,77,59,.05); transition:.18s; }
     .store-card:hover { transform:translateY(-2px); background:rgba(255,255,255,.68); }
-    .store-card:disabled { opacity:.62; cursor:not-allowed; transform:none; }
+    .store-card:disabled { cursor:not-allowed; transform:none; }
+    .store-card:disabled > * { opacity:.62; }
+    .store-card:disabled::after { content:"ÎNCHIS"; position:absolute; top:11px; left:50%; transform:translateX(-50%); display:grid; place-items:center; width:calc(100% - 22px); max-width:150px; height:118px; border-radius:12px; background:rgba(0,0,0,.82); color:#ff4343; font-size:clamp(14px,4vw,24px); font-weight:900; pointer-events:none; }
+    html[lang="ru"] .store-card:disabled::after { content:"ЗАКРЫТО"; }
     .store-card[aria-pressed="true"] { border-color:rgba(36,123,86,.72); background:rgba(220,241,228,.66); box-shadow:0 0 0 3px rgba(36,123,86,.09); }
     .store-card img { display:block; width:100%; max-width:150px; height:118px; object-fit:cover; border-radius:12px; }
 
     .store-card[data-store="Bravo"] img { object-fit:cover; }
-    .age-badge { position:absolute; top:9px; right:9px; display:grid; place-items:center; min-width:34px; height:28px; padding:0 6px; border-radius:999px; background:#842d25; color:#fff; font-size:12px; font-weight:850; }
+    .age-badge { position:absolute; z-index:1; top:9px; right:9px; display:grid; place-items:center; min-width:34px; height:28px; padding:0 6px; border-radius:999px; background:#842d25; color:#fff; font-size:12px; font-weight:850; }
     .store-card[data-store="Panda"] img { background:#000; }
-    .store-card strong { font-size:15px; }.store-card small { color:var(--muted); font-size:12px; }.store-status { min-height:18px; display:grid; gap:2px; color:var(--green); font-size:12px; font-weight:750; }.store-card:disabled .store-status { color:#760000; }.store-closing-time { font-size:11px; font-weight:600; }
+    .store-card strong { font-size:15px; }.store-card small { color:var(--muted); font-size:12px; }.store-status { min-height:18px; display:grid; gap:2px; color:var(--green); font-size:12px; font-weight:750; }.store-closing-time { font-size:11px; font-weight:600; }
     .amore-catalog[hidden],.amore-category-grid[hidden],.store-input[hidden] { display:none; }
     .amore-category-grid,.amore-products { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
     .amore-category { position:relative; min-height:110px; display:flex; align-items:flex-end; overflow:hidden; padding:12px; border:0; border-radius:14px; background:#161616; color:white; cursor:pointer; text-align:left; font:inherit; font-size:14px; font-weight:700; }
