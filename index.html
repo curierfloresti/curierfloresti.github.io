@@ -159,7 +159,7 @@
     .delivery-area-more summary:focus-visible { outline:2px solid var(--green); outline-offset:3px; }
     .delivery-area-more .delivery-area-less,.delivery-area-more .delivery-area-arrow-up,.delivery-area-more[open] .delivery-area-more-label,.delivery-area-more[open] .delivery-area-arrow-down { display:none; }
     .delivery-area-more[open] .delivery-area-less,.delivery-area-more[open] .delivery-area-arrow-up { display:inline; }
-    .delivery-area-more .delivery-area-list { margin-top:10px; }
+    .delivery-area-more .delivery-area-list { margin-top:10px; scroll-margin-top:16px; }
     .step-title { display:flex; align-items:center; gap:11px; margin:0 0 18px; font-size:19px; letter-spacing:-.025em; }
     .step { width:31px; height:31px; display:grid; place-items:center; border-radius:50%; background:rgba(36,123,86,.12); color:var(--green); font-size:14px; }
     .stores { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; }
@@ -430,7 +430,7 @@
         <li>Gvozdova</li>
       </ul>
       <details class="delivery-area-more">
-        <summary><span class="delivery-area-more-label">etc…</span><span class="delivery-area-arrow delivery-area-arrow-down" aria-hidden="true">↓</span><span class="delivery-area-less visually-hidden">Restrânge lista</span><span class="delivery-area-arrow delivery-area-arrow-up" aria-hidden="true">↑</span></summary>
+        <summary><span class="delivery-area-more-label">Vezi aici</span><span class="delivery-area-arrow delivery-area-arrow-down" aria-hidden="true">↓</span><span class="delivery-area-less visually-hidden">Restrânge lista</span><span class="delivery-area-arrow delivery-area-arrow-up" aria-hidden="true">↑</span></summary>
         <ul class="delivery-area-list">
           <li>Spital</li>
           <li>Bobulești</li>
@@ -534,6 +534,7 @@
       'Alege magazinele și produsele':'Выберите магазины и товары',
       'Zone de livrare în raionul Florești':'Зоны доставки в Флорештском районе',
       'etc…':'и другие…',
+      'Vezi aici':'Смотреть здесь',
       'Restrânge lista':'Свернуть список',
       'Pizza':'Пицца',
       'Pizza și băuturi':'Пицца и напитки',
@@ -1938,6 +1939,14 @@
     const samuraiSizes=new Map(),bravoSelections=new Map();
     const form=document.getElementById('order-form'),notice=document.getElementById('notice'),submitButton=document.getElementById('submit-button'),reviewForm=document.getElementById('review-form'),reviewDialog=document.getElementById('review-dialog'),reviewOpenButton=document.getElementById('review-open'),reviewCloseButton=document.getElementById('review-close'),reviewSubmitButton=document.getElementById('review-submit'),reviewStatus=document.getElementById('review-status'),reviewsList=document.getElementById('reviews-list'),reviewsScrollHint=document.getElementById('reviews-scroll-hint'),dialog=document.getElementById('product-dialog'),itemsInput=document.getElementById('store-items'),storeInput=document.getElementById('store-input'),dialogHelp=document.getElementById('dialog-help'),amoreCatalog=document.getElementById('amore-catalog'),amoreCategories=document.getElementById('amore-categories'),amoreProducts=document.getElementById('amore-products'),amoreCategoryTitle=document.getElementById('amore-category-title'),amoreProductCount=document.getElementById('amore-product-count'),amoreSelectionTotal=document.getElementById('amore-selection-total'),summary=document.getElementById('order-summary'),localitySelect=document.getElementById('locality'),deliveryPrice=document.getElementById('delivery-price'),orderByStore=new Map(),catalogQuantities=new Map();let activeStore='',activeAmoreCategory='Toate produsele',amoreDraft=new Map(),ordersOpen=true,ordersClosedMessage='Comenzile sunt închise momentan.',activePromo=null,STORE_HOURS={Bravo:{openingMinute:9*60,closingMinute:20*60,label:'09:00–20:00'},Davidan:{openingMinute:9*60,closingMinute:17*60,label:'09:00–17:00'},Farmacie:{openingMinute:9*60,closingMinute:19*60+30,label:'09:00–19:30'},Panda:{openingMinute:9*60,closingMinute:22*60,label:'09:00–22:00'},'Amore Sushi':{openingMinute:11*60,closingMinute:22*60,label:'11:00–22:00'},'Casa perfectă și curată':{openingMinute:9*60,closingMinute:19*60,label:'09:00–19:00'},'Magazin de flori':{openingMinute:9*60,closingMinute:20*60,label:'09:00–20:00'},'Șampanie și băuturi alcoolice':{openingMinute:9*60,closingMinute:22*60,label:'09:00–22:00'}},STORE_ENABLED={},storeTimeFormatter=new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Chisinau',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
     const promoCodeInput=document.getElementById('promo-code'),promoMessage=document.getElementById('promo-message'),applyPromoButton=document.getElementById('apply-promo'),phoneInput=form.elements.namedItem('phone');
+    const deliveryAreaMore=document.querySelector('.delivery-area-more');
+    deliveryAreaMore.addEventListener('toggle',()=>{
+      if(!deliveryAreaMore.open)return;
+      requestAnimationFrame(()=>deliveryAreaMore.querySelector('.delivery-area-list').scrollIntoView({
+        behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',
+        block:'start',
+      }));
+    });
     let promoValidationSequence=0;
     let scratchPromoPendingActivation='';
     function activateScratchPromoCode(code){
