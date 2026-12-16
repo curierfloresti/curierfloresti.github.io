@@ -2,7 +2,7 @@ const CACHE_NAME='comenzi-floresti-pwa-v74';
 const APP_SHELL='./index.html';
 const STORE_IMAGES=new Set([
   './assets/bravo-user-optimized.webp',
-  './assets/amore-sushi-user-smaller.webp',
+  './assets/amore-sushi-new-optimized.webp',
   './assets/panda-user-optimized.webp',
   './assets/farmacie-logo-optimized.webp',
   './assets/davidan-store-optimized.webp',
