@@ -1,4 +1,4 @@
-const CACHE_NAME='comenzi-floresti-pwa-v60';
+const CACHE_NAME='comenzi-floresti-pwa-v61';
 const APP_SHELL='./index.html';
 const STORE_IMAGES=new Set([
   './assets/bravo-logo-optimized.webp',
