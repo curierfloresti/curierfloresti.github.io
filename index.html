@@ -388,7 +388,7 @@
           <button class="store-card" type="button" data-store="Magazin de flori" aria-pressed="false"><img src="assets/flori-buchet-cadou.png" alt="Buchet colorat de flori, cadou și șampanie"><strong>Magazin de flori</strong><small data-store-description="Buchete și flori la comandă">Buchete și flori la comandă</small><span class="store-status"></span></button>
           <button class="store-card" type="button" data-store="Șampanie și băuturi alcoolice" aria-pressed="false"><span class="age-badge" aria-label="Doar pentru persoane de 18 ani și peste">18+</span><img src="assets/sampanie-pahare.png" alt="Sticlă de șampanie și două pahare"><strong>Șampanie și băuturi</strong><small data-store-description="Băuturi alcoolice la comandă">Băuturi alcoolice la comandă</small><span class="store-status"></span></button>
           <button class="store-card" type="button" data-store="Davidan" aria-pressed="false"><img src="assets/davidan-store-optimized.webp" alt="Magazin Davidan"><strong>Davidan</strong><small data-store-description="Patiserie">Patiserie</small><span class="store-status"></span></button>
-          <button class="store-card" type="button" data-store="Casa perfectă și curată" aria-pressed="false"><img src="assets/casa-perfecta-si-curata-optimized.webp" alt="Casa perfectă și curată"><strong>Casa perfectă și curată</strong><small data-store-description="Produse pentru casă și curățenie">Produse pentru casă și curățenie</small><span class="store-status"></span></button>
+          <button class="store-card" type="button" data-store="Casa perfectă și curată" aria-pressed="false"><img src="assets/casa-perfecta-si-curata-optimized.webp" alt="Casa curată"><strong>Casa curată</strong><small data-store-description="Produse pentru casă și curățenie">Produse pentru casă și curățenie</small><span class="store-status"></span></button>
           <div class="winter-store-snow" aria-hidden="true"><span>❄</span><span>❄</span><span>❄</span><span>❄</span><span>❄</span><span>❄</span><span>❄</span><span>❄</span></div>
         </div>
         <p class="all-stores-closed" id="all-stores-closed" role="status" aria-live="polite" hidden></p>
@@ -733,7 +733,7 @@
       'Livrare':'Доставка',
       'este închis. Program':'закрыт. Часы работы',
       'Curier Florești':'Курьер Флорешть',
-      'Casa perfectă și curată':'Идеальный и чистый дом',
+      'Casa curată':'Чистый дом',
       'Curier Florești, Moldova | Livrare la domiciliu':'Курьер Флорешть, Молдова | Доставка на дом',
       'Comandă pizza, sushi, shaorma, dulciuri, produse farmaceutice și alte produse din magazinele din Florești. Livrăm în Florești, Vărvăreuca, Ghindești, Mărculești, Lunga și satele apropiate.':'Заказывайте пиццу, суши, шаурму, сладости, фармацевтические и другие товары из магазинов Флорешть. Доставляем во Флорешть, Вэрвэреуке, Гиндешть, Мэркулешть, Лунге и близлежащие села.',
       'Farmacie Medicamente':'Аптека «Медикаменты»',
@@ -932,7 +932,7 @@
       return `${new Intl.NumberFormat(currentLanguage==='ru'?'ru-MD':'ro-MD',{minimumFractionDigits:Number.isInteger(price)?0:2,maximumFractionDigits:2}).format(price)} ${currency}`;
     };
     function translateProductName(name){return name;}
-    const translateStoreName=store=>store==='Șampanie și băuturi alcoolice'?translateText(store):store;
+    const translateStoreName=store=>store==='Șampanie și băuturi alcoolice'?translateText(store):store==='Casa perfectă și curată'?translateText('Casa curată'):store;
     const languageButtons=document.querySelectorAll('[data-language]');
     languageButtons.forEach(button=>button.addEventListener('click',()=>setLanguage(button.dataset.language)));
     const scratchEvent=document.getElementById('scratch-event');
