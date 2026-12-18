@@ -1,6 +1,9 @@
 const ALLOWED_ORIGIN = 'https://curierfloresti.github.io';
 const ORDERS_STATUS_KEY = 'orders';
 const ADMIN_SETTINGS_KEY = 'admin-settings';
+const PROMO_MEDIA_PREFIX = 'promo-media:';
+const MAX_PROMO_MEDIA_BYTES = 20 * 1024 * 1024;
+const MAX_PROMO_MEDIA_ADS = 20;
 const REVIEWS_PREFIX = 'review:';
 const REVIEW_ORDER_PREFIX = 'review-order:';
 const SITE_VISITS_PREFIX = 'site-visit:';
@@ -40,13 +43,32 @@ const DEFAULT_STORE_SETTINGS = {
 };
 const PROMO_DISCOUNTS = [0, 5, 10, 20, 30, 40, 50];
 const PROMO_REWARDS = [0, 5, 10, 20, 30, 40, 50];
+const PROMO_MEDIA_TYPES = new Set([
+  'image/jpeg', 'image/png', 'image/webp', 'image/gif', 'image/avif',
+  'video/mp4', 'video/webm', 'video/quicktime',
+]);
+
+function isValidPromoMediaContent(type, bytes) {
+  const startsWith = (...signature) => signature.every((byte, index) => bytes[index] === byte);
+  const textAt = (offset, length) => String.fromCharCode(...bytes.subarray(offset, offset + length));
+  if (type === 'image/jpeg') return startsWith(0xff, 0xd8, 0xff);
+  if (type === 'image/png') return startsWith(0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a);
+  if (type === 'image/webp') return textAt(0, 4) === 'RIFF' && textAt(8, 4) === 'WEBP';
+  if (type === 'image/gif') return ['GIF87a', 'GIF89a'].includes(textAt(0, 6));
+  if (type === 'image/avif') return textAt(4, 4) === 'ftyp' && ['avif', 'avis'].includes(textAt(8, 4));
+  if (type === 'video/mp4' || type === 'video/quicktime') return textAt(4, 4) === 'ftyp';
+  if (type === 'video/webm') return startsWith(0x1a, 0x45, 0xdf, 0xa3);
+  return false;
+}
 
 function validateAdminSettings(value) {
+  const mediaAds = value?.mediaAds === undefined ? [] : value.mediaAds;
   if (!value || typeof value !== 'object' || Array.isArray(value)
     || !value.deliveryFees || typeof value.deliveryFees !== 'object' || Array.isArray(value.deliveryFees)
     || !value.stores || typeof value.stores !== 'object' || Array.isArray(value.stores)
     || typeof value.announcement !== 'string' || value.announcement.length > 280
     || !Array.isArray(value.promos) || value.promos.length > 50
+    || !Array.isArray(mediaAds) || mediaAds.length > MAX_PROMO_MEDIA_ADS
     || Object.keys(value.stores).length !== ALLOWED_STORES.length
     || Object.keys(value.stores).some(store => !ALLOWED_STORES.includes(store))
     || Object.keys(value.deliveryFees).length < 1 || Object.keys(value.deliveryFees).length > 100) {
@@ -96,7 +118,19 @@ function validateAdminSettings(value) {
       rewardOrder: promo.reward > 0 ? promo.rewardOrder ?? 5 : 5,
     };
   });
-  return { announcement: value.announcement.trim(), deliveryFees, stores, promos };
+  const mediaAdIds = new Set();
+  const validatedMediaAds = mediaAds.map(ad => {
+    if (!ad || typeof ad !== 'object'
+      || typeof ad.id !== 'string'
+      || !/^[\da-f]{8}-[\da-f]{4}-4[\da-f]{3}-[89ab][\da-f]{3}-[\da-f]{12}$/iu.test(ad.id)
+      || !['image', 'video'].includes(ad.type)
+      || mediaAdIds.has(ad.id)) {
+      throw new Error('Verifică fotografiile și videoclipurile reclamelor.');
+    }
+    mediaAdIds.add(ad.id);
+    return { id: ad.id, type: ad.type };
+  });
+  return { announcement: value.announcement.trim(), deliveryFees, stores, promos, mediaAds: validatedMediaAds };
 }
 
 async function getAdminSettings(env) {
@@ -107,9 +141,14 @@ async function getAdminSettings(env) {
       deliveryFees: DELIVERY_FEES,
       stores: DEFAULT_STORE_SETTINGS,
       promos: [],
+      mediaAds: [],
     });
   }
-  return validateAdminSettings(Object.hasOwn(saved, 'promos') ? saved : { ...saved, promos: [] });
+  return validateAdminSettings({
+    ...saved,
+    promos: saved.promos ?? [],
+    mediaAds: saved.mediaAds ?? [],
+  });
 }
 
 function isPromoPhoneError(error) {
@@ -609,11 +648,71 @@ export default {
         return json({ ok: false, error: 'Nu am putut verifica starea comenzilor.' }, 503, origin);
       }
     }
+    if (pathname.startsWith('/media/') && request.method === 'GET') {
+      const id = pathname.slice('/media/'.length);
+      if (!/^[\da-f]{8}-[\da-f]{4}-4[\da-f]{3}-[89ab][\da-f]{3}-[\da-f]{12}$/iu.test(id)) {
+        return json({ ok: false, error: 'Reclama nu a fost găsită.' }, 404, origin);
+      }
+      if (!env.ORDERS_STATUS) return json({ ok: false, error: 'Stocarea reclamelor nu este disponibilă.' }, 503, origin);
+      try {
+        const { value, metadata } = await env.ORDERS_STATUS.getWithMetadata(`${PROMO_MEDIA_PREFIX}${id}`, 'arrayBuffer');
+        if (value === null || !PROMO_MEDIA_TYPES.has(metadata?.contentType)) {
+          return json({ ok: false, error: 'Reclama nu a fost găsită.' }, 404, origin);
+        }
+        const bytes = new Uint8Array(value);
+        const headers = {
+          'Access-Control-Allow-Origin': ALLOWED_ORIGIN,
+          'Accept-Ranges': 'bytes',
+          'Cache-Control': 'public, max-age=31536000, immutable',
+          'Content-Type': metadata.contentType,
+          'X-Content-Type-Options': 'nosniff',
+          'Cross-Origin-Resource-Policy': 'cross-origin',
+          Vary: 'Origin',
+        };
+        const range = request.headers.get('Range');
+        if (range) {
+          const match = /^bytes=(\d*)-(\d*)$/u.exec(range);
+          if (!match || (!match[1] && !match[2]) || !bytes.length) {
+            return new Response(null, {
+              status: 416,
+              headers: { ...headers, 'Content-Range': `bytes */${bytes.length}` },
+            });
+          }
+          let start = match[1] ? Number(match[1]) : null;
+          let end = match[2] ? Number(match[2]) : null;
+          if (start === null) {
+            if (!Number.isSafeInteger(end) || end < 1) {
+              return new Response(null, {
+                status: 416,
+                headers: { ...headers, 'Content-Range': `bytes */${bytes.length}` },
+              });
+            }
+            start = Math.max(0, bytes.length - end);
+            end = bytes.length - 1;
+          } else {
+            end ??= bytes.length - 1;
+            end = Math.min(end, bytes.length - 1);
+          }
+          if (!Number.isSafeInteger(start) || !Number.isSafeInteger(end) || start < 0 || start > end || start >= bytes.length) {
+            return new Response(null, {
+              status: 416,
+              headers: { ...headers, 'Content-Range': `bytes */${bytes.length}` },
+            });
+          }
+          headers['Content-Range'] = `bytes ${start}-${end}/${bytes.length}`;
+          return new Response(bytes.subarray(start, end + 1), { status: 206, headers });
+        }
+        return new Response(bytes, { headers });
+      } catch (error) {
+        console.error('Nu s-a putut încărca reclama:', error);
+        return json({ ok: false, error: 'Nu s-a putut încărca reclama.' }, 503, origin);
+      }
+    }
     if (pathname === '/config' && request.method === 'GET') {
       if (!env.ORDERS_STATUS) return json({ ok: false, error: 'Stocarea configurărilor nu este disponibilă.' }, 503, origin);
       try {
-        const { announcement, deliveryFees, stores } = await getAdminSettings(env);
-        return json({ announcement, deliveryFees, stores }, 200, origin);
+        const { announcement, deliveryFees, stores, mediaAds } = await getAdminSettings(env);
+        return json({ announcement, deliveryFees, stores, mediaAds }, 200, origin);
       } catch {
         return json({ ok: false, error: 'Nu am putut încărca setările site-ului.' }, 503, origin);
       }
@@ -889,6 +988,46 @@ export default {
         return json({ ok: false, error: 'Nu am putut reseta numărul de vizite.' }, 503, origin);
       }
     }
+    if (pathname === '/admin/media' && request.method === 'POST') {
+      if (!env.ORDERS_STATUS) return json({ ok: false, error: 'Stocarea reclamelor nu este disponibilă.' }, 503, origin);
+      if (typeof env.ORDERS_ADMIN_PASSWORD !== 'string' || env.ORDERS_ADMIN_PASSWORD.length < 14) {
+        return json({ ok: false, error: 'Administrarea comenzilor nu este configurată.' }, 503, origin);
+      }
+      if (!await hasAdminPassword(request, env)) return json({ ok: false, error: 'Parola nu este corectă.' }, 401, origin);
+      const contentLength = Number(request.headers.get('Content-Length'));
+      if (Number.isFinite(contentLength) && contentLength > MAX_PROMO_MEDIA_BYTES + 1024 * 1024) {
+        return json({ ok: false, error: 'Fișierul este prea mare. Limita este de 20 MB.' }, 413, origin);
+      }
+      let file;
+      try {
+        file = (await request.formData()).get('file');
+      } catch {
+        return json({ ok: false, error: 'Alege o fotografie sau un videoclip valid.' }, 400, origin);
+      }
+      if (!file || typeof file.arrayBuffer !== 'function' || typeof file.size !== 'number'
+        || typeof file.type !== 'string') {
+        return json({ ok: false, error: 'Alege o fotografie sau un videoclip valid.' }, 400, origin);
+      }
+      if (file.size < 1 || file.size > MAX_PROMO_MEDIA_BYTES) {
+        return json({ ok: false, error: 'Fișierul trebuie să aibă cel mult 20 MB.' }, 413, origin);
+      }
+      const contentType = file.type.toLowerCase();
+      if (!PROMO_MEDIA_TYPES.has(contentType)) {
+        return json({ ok: false, error: 'Folosește JPG, PNG, WebP, GIF, AVIF, MP4, WebM sau MOV.' }, 400, origin);
+      }
+      try {
+        const bytes = await file.arrayBuffer();
+        if (!isValidPromoMediaContent(contentType, new Uint8Array(bytes))) {
+          return json({ ok: false, error: 'Formatul fișierului nu corespunde tipului ales.' }, 400, origin);
+        }
+        const id = crypto.randomUUID();
+        await env.ORDERS_STATUS.put(`${PROMO_MEDIA_PREFIX}${id}`, bytes, { metadata: { contentType } });
+        return json({ ad: { id, type: contentType.startsWith('image/') ? 'image' : 'video' } }, 201, origin);
+      } catch (error) {
+        console.error('Nu s-a putut salva reclama:', error);
+        return json({ ok: false, error: 'Nu s-a putut salva reclama.' }, 503, origin);
+      }
+    }
     if (pathname === '/admin/settings' && (request.method === 'GET' || request.method === 'POST')) {
       if (!env.ORDERS_STATUS) return json({ ok: false, error: 'Stocarea configurărilor nu este disponibilă.' }, 503, origin);
       if (typeof env.ORDERS_ADMIN_PASSWORD !== 'string' || env.ORDERS_ADMIN_PASSWORD.length < 14) {
@@ -909,8 +1048,18 @@ export default {
         return json({ ok: false, error: error.message || 'Setările site-ului nu sunt valide.' }, 400, origin);
       }
       try {
+        const previousSettings = await getAdminSettings(env);
         await env.ORDERS_STATUS.put(ADMIN_SETTINGS_KEY, JSON.stringify(update));
-        return json(update, 200, origin);
+        const activeMediaIds = new Set(update.mediaAds.map(ad => ad.id));
+        const removedMediaIds = previousSettings.mediaAds
+          .map(ad => ad.id)
+          .filter(id => !activeMediaIds.has(id));
+        const cleanupResults = await Promise.allSettled(
+          removedMediaIds.map(id => env.ORDERS_STATUS.delete(`${PROMO_MEDIA_PREFIX}${id}`)),
+        );
+        const mediaCleanupWarning = cleanupResults.some(result => result.status === 'rejected');
+        if (mediaCleanupWarning) console.error('Nu s-au putut șterge toate reclamele înlocuite.');
+        return json(mediaCleanupWarning ? { ...update, mediaCleanupWarning } : update, 200, origin);
       } catch {
         return json({ ok: false, error: 'Nu am putut salva setările site-ului.' }, 503, origin);
       }

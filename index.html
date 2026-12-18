@@ -126,6 +126,16 @@
     .scratch-event[hidden],.hero-image[hidden],.scratch-stage[hidden],.scratch-result[hidden] { display:none; }
     .scratch-event { margin:0 0 18px; }
     .scratch-dialog button { border:0; border-radius:13px; padding:12px 16px; background:linear-gradient(180deg,#c83228,#9c1f1b); color:#fff; font:800 15px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; cursor:pointer; }
+    .advertisement-carousel { margin:0 0 18px; }
+    .advertisement-frame { position:relative; display:grid; place-items:center; overflow:hidden; min-height:40px; border:1px solid rgba(255,255,255,.82); border-radius:22px; background:rgba(255,255,255,.28); box-shadow:0 18px 45px rgba(39,70,52,.14); }
+    .advertisement-media { display:block; width:100%; max-height:min(65vh,640px); height:auto; object-fit:contain; }
+    .advertisement-video { background:#101010; cursor:pointer; }
+    .advertisement-replay { position:absolute; top:50%; left:50%; display:grid; place-items:center; width:58px; height:58px; padding:0; border:1px solid rgba(255,255,255,.86); border-radius:50%; background:rgba(21,49,40,.82); color:#fff; font-size:26px; cursor:pointer; transform:translate(-50%,-50%); }
+    .advertisement-replay[hidden] { display:none; }
+    .advertisement-sound { position:absolute; top:12px; right:12px; display:grid; place-items:center; width:42px; height:42px; padding:0; border:1px solid rgba(255,255,255,.86); border-radius:50%; background:rgba(21,49,40,.72); color:#fff; font-size:20px; cursor:pointer; }
+    .advertisement-nav { position:absolute; top:50%; display:grid; place-items:center; width:42px; height:42px; padding:0; border:1px solid rgba(255,255,255,.86); border-radius:50%; background:rgba(21,49,40,.72); color:#fff; font-size:24px; cursor:pointer; transform:translateY(-50%); }
+    .advertisement-prev { left:12px; }
+    .advertisement-next { right:12px; }
     .scratch-banner { position:relative; }
     .scratch-event img { display:block; width:100%; height:auto; border:1px solid rgba(255,255,255,.82); border-radius:22px; box-shadow:0 18px 45px rgba(39,70,52,.14); }
     .scratch-banner-button { position:absolute; top:68%; left:5%; width:51%; height:24%; padding:0; border:0; border-radius:999px; background:transparent; cursor:pointer; }
@@ -369,6 +379,7 @@
   <dialog class="locality-dialog ios-dialog" id="ios-dialog" aria-labelledby="ios-dialog-title"><h2 id="ios-dialog-title">Instalare pe iOS</h2><ol><li>Apasă pe butonul de partajare:<img class="ios-share" src="./assets/ios-share.jpeg" alt="Butonul de partajare"></li><li>Apoi apasă „Afișați mai multe”:<img class="ios-more" src="./assets/ios-more.jpeg" alt="Afișați mai multe"></li><li>Alege „Adăugați la ecranul principal”:<img src="./assets/ios-add-home.jpeg" alt="Adăugați la ecranul principal"></li></ol><form method="dialog"><button type="submit">Închide</button></form></dialog>
   <main>
     <section class="intro">
+      <div class="advertisement-carousel" id="advertisement-carousel" role="region" aria-label="Reclame" hidden></div>
       <div class="scratch-event" id="scratch-event" hidden>
         <div class="scratch-banner">
           <picture><source srcset="assets/scratch-event-2026-optimized.webp" type="image/webp"><img src="assets/scratch-event-2026.png" alt="Răzuiește și câștigă reduceri la livrare"></picture>
@@ -960,6 +971,7 @@
     const translateStoreName=store=>store==='Șampanie și băuturi alcoolice'?translateText(store):store==='Casa perfectă și curată'?translateText('Casa curată'):store;
     const languageButtons=document.querySelectorAll('[data-language]');
     languageButtons.forEach(button=>button.addEventListener('click',()=>setLanguage(button.dataset.language)));
+    const advertisementCarousel=document.getElementById('advertisement-carousel');
     const scratchEvent=document.getElementById('scratch-event');
     const scratchOpen=document.getElementById('scratch-open');
     const scratchDialog=document.getElementById('scratch-dialog');
@@ -971,6 +983,119 @@
     const scratchStorageKey='comenzi-magazine-scratch-attempt-v2';
     const scratchBrowserKey='comenzi-magazine-scratch-browser-v1';
     let scratchAttempt=null,scratchPointerDown=false,scratchRequestPending=false,scratchEventRequest=0,scratchFireworksPlayed=false,scratchFireworksFrame=0;
+    let homepageAds=[],homepageAdsSignature='',homepageAdTimer=0,homepageAdVideo=null;
+    function showHomepageAd(index){
+      if(homepageAdTimer)clearTimeout(homepageAdTimer);
+      homepageAdTimer=0;
+      if(homepageAdVideo){
+        homepageAdVideo.pause();
+        homepageAdVideo.removeAttribute('src');
+        homepageAdVideo.load();
+        homepageAdVideo=null;
+      }
+      const currentIndex=(index+homepageAds.length)%homepageAds.length;
+      const ad=homepageAds[currentIndex];
+      if(!ad)return;
+      const scheduleNextImage=()=>{
+        if(homepageAds.length>1)homepageAdTimer=setTimeout(()=>showHomepageAd((currentIndex+1)%homepageAds.length),5000);
+      };
+      const frame=document.createElement('div');
+      frame.className='advertisement-frame';
+      const source=new URL(`media/${encodeURIComponent(ad.id)}`,ORDER_API_URL).href;
+      if(ad.type==='image'){
+        const image=document.createElement('img');
+        image.className='advertisement-media';
+        image.crossOrigin='anonymous';
+        image.alt='Reclamă';
+        image.addEventListener('load',scheduleNextImage,{once:true});
+        image.src=source;
+        frame.append(image);
+      }else{
+        const video=document.createElement('video');
+        const replay=document.createElement('button');
+        const sound=document.createElement('button');
+        video.className='advertisement-media advertisement-video';
+        video.crossOrigin='anonymous';
+        video.src=source;
+        video.autoplay=true;
+        video.muted=true;
+        video.playsInline=true;
+        video.preload='auto';
+        replay.className='advertisement-replay';
+        replay.type='button';
+        replay.textContent='▶';
+        replay.setAttribute('aria-label',currentLanguage==='ru'?'Повторить видео':'Redă din nou videoclipul');
+        replay.hidden=true;
+        sound.className='advertisement-sound';
+        sound.type='button';
+        const updateSoundButton=()=>{
+          sound.textContent=video.muted?'🔇':'🔊';
+          sound.setAttribute('aria-label',video.muted
+            ?(currentLanguage==='ru'?'Включить звук':'Activează sunetul')
+            :(currentLanguage==='ru'?'Выключить звук':'Dezactivează sunetul'));
+        };
+        updateSoundButton();
+        sound.addEventListener('click',()=>{
+          video.muted=!video.muted;
+          updateSoundButton();
+        });
+        const playFromStart=()=>{
+          video.currentTime=0;
+          replay.hidden=true;
+          video.play().catch(()=>{replay.hidden=false;});
+        };
+        video.addEventListener('ended',()=>{replay.hidden=false;});
+        video.addEventListener('error',()=>{replay.hidden=false;});
+        video.addEventListener('play',()=>{replay.hidden=true;});
+        video.addEventListener('click',()=>{if(video.ended)playFromStart();});
+        replay.addEventListener('click',playFromStart);
+        frame.append(video,replay,sound);
+        homepageAdVideo=video;
+        video.play().catch(()=>{replay.hidden=false;});
+      }
+      if(homepageAds.length>1){
+        const previous=document.createElement('button');
+        const next=document.createElement('button');
+        previous.type='button';
+        next.type='button';
+        previous.className='advertisement-nav advertisement-prev';
+        next.className='advertisement-nav advertisement-next';
+        previous.textContent='‹';
+        next.textContent='›';
+        previous.setAttribute('aria-label',currentLanguage==='ru'?'Предыдущая реклама':'Reclama anterioară');
+        next.setAttribute('aria-label',currentLanguage==='ru'?'Следующая реклама':'Reclama următoare');
+        previous.addEventListener('click',()=>showHomepageAd((currentIndex+homepageAds.length-1)%homepageAds.length));
+        next.addEventListener('click',()=>showHomepageAd((currentIndex+1)%homepageAds.length));
+        frame.append(previous,next);
+      }
+      advertisementCarousel.replaceChildren(frame);
+    }
+    function updateHomepageAds(ads){
+      const validAds=Array.isArray(ads)
+        ?ads.filter(ad=>ad&&typeof ad.id==='string'&&/^[\da-f]{8}-[\da-f]{4}-4[\da-f]{3}-[89ab][\da-f]{3}-[\da-f]{12}$/iu.test(ad.id)&&['image','video'].includes(ad.type))
+        :[];
+      const signature=JSON.stringify(validAds);
+      if(signature===homepageAdsSignature)return;
+      homepageAdsSignature=signature;
+      homepageAds=validAds;
+      if(homepageAdTimer)clearTimeout(homepageAdTimer);
+      homepageAdTimer=0;
+      advertisementCarousel.hidden=!homepageAds.length;
+      scratchEvent.hidden=Boolean(homepageAds.length);
+      if(homepageAds.length){
+        if(scratchDialog.open)scratchDialog.close();
+        showHomepageAd(0);
+      }else{
+        if(homepageAdVideo){
+          homepageAdVideo.pause();
+          homepageAdVideo.removeAttribute('src');
+          homepageAdVideo.load();
+          homepageAdVideo=null;
+        }
+        advertisementCarousel.replaceChildren();
+        refreshScratchEvent();
+      }
+    }
     function scratchDay(){
       const parts=new Intl.DateTimeFormat('en-CA',{
         timeZone:'Europe/Chisinau',year:'numeric',month:'2-digit',day:'2-digit',
@@ -1273,6 +1398,11 @@
     });
     async function refreshScratchEvent(){
       const requestId=++scratchEventRequest;
+      if(homepageAds.length){
+        scratchEvent.hidden=true;
+        if(scratchDialog.open)scratchDialog.close();
+        return;
+      }
       const inDateRange=scratchDay()>='2026-12-11'&&scratchDay()<='2026-12-30';
       if(!inDateRange){
         scratchEvent.hidden=true;
@@ -1284,10 +1414,12 @@
         const result=await response.json();
         if(!response.ok||result.ok!==true)throw new Error(result.error||'Nu am putut verifica jocul promoțional.');
         if(requestId!==scratchEventRequest)return;
+        if(homepageAds.length){scratchEvent.hidden=true;return;}
         scratchEvent.hidden=!result.active;
         if(!result.active&&scratchDialog.open)scratchDialog.close();
       }catch(error){
         if(requestId!==scratchEventRequest)return;
+        if(homepageAds.length){scratchEvent.hidden=true;return;}
         console.error('Nu s-a putut verifica jocul promoțional:',error);
         scratchEvent.hidden=true;
         if(scratchDialog.open)scratchDialog.close();
@@ -2859,6 +2991,7 @@
         const settings=await response.json();
         if(!settings.deliveryFees||typeof settings.deliveryFees!=='object'
           ||!settings.stores||typeof settings.stores!=='object')throw new Error('Setările site-ului nu sunt valide.');
+        updateHomepageAds(settings.mediaAds||[]);
         const selectedLocality=localitySelect.value;
         while(localitySelect.options.length>1)localitySelect.remove(1);
         for(const [locality,fee] of Object.entries(settings.deliveryFees)){
