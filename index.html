@@ -576,8 +576,8 @@
       'Codul promoțional nu este valid.':'Промокод недействителен.',
       'Codul promoțional nu există sau nu mai este activ.':'Промокод не существует или больше не действует.',
       'Codul promoțional a expirat sau nu a fost validat. Aplică din nou codul pentru acest număr de telefon.':'Срок действия промокода истёк или код не был проверен. Примените его повторно для этого номера телефона.',
-      'Codul introdus nu este disponibil pentru acest număr. Comanda continuă cu codul deja activ, dacă există.':'Введённый промокод недоступен для этого номера. Заказ продолжится с уже активным кодом, если он есть.',
-      'Codul promoțional introdus nu a fost validat și nu se aplică. Comanda continuă fără acest cod.':'Введённый промокод не проверен и не будет применён. Заказ продолжится без него.',
+      'Numărul are deja o promoție activă. Comanda continuă fără promoție, iar codul introdus nu va fi aplicat.':'Для номера уже действует акция. Заказ продолжится без скидки, введённый код не будет применён.',
+      'Codul introdus nu a fost validat. Comanda continuă fără promoție.':'Промокод не проверен. Заказ продолжится без скидки.',
       'Nu s-a putut verifica promoția activă. Încearcă din nou.':'Не удалось проверить активную акцию. Попробуйте ещё раз.',
       'Acest cod promo nu este corect sau nu este valabil.':'Этот промокод неверный или недействительный.',
       'Introdu un număr de telefon valid pentru codul promoțional.':'Введите действительный номер телефона для промокода.',
@@ -2579,7 +2579,7 @@
       const option=localitySelect.selectedOptions[0],baseFee=Number(option.dataset.fee);
       if(!Number.isFinite(baseFee))return;
       const promoCode=promoCodeInput.value.trim().toUpperCase();
-      let promoWarning='';
+      let promoWarning='',skipPromo=false;
       if(promoCode&&(!activePromo||activePromo.code!==promoCode)){
         form.dataset.submitting='true';
         submitButton.disabled=true;
@@ -2596,30 +2596,17 @@
           const result=await response.json().catch(()=>({}));
           if(!response.ok||result.ok!==true)throw new Error(result.error||translateText('Nu s-a putut verifica promoția activă. Încearcă din nou.'));
           if(result.active){
-            if(typeof result.code!=='string'||![0,5,10,20,30,40,50].includes(result.discount)
-              ||![0,5,10,20,30,40,50].includes(result.reward)
-              ||(result.reward>0&&(!Number.isInteger(result.rewardOrder)||result.rewardOrder<2||result.rewardOrder>10))){
-              throw new Error(translateText('Răspunsul codului promoțional nu este valid.'));
-            }
-            activePromo={
-              code:result.code,
-              discount:result.discount,
-              reward:result.reward,
-              rewardOrder:result.rewardOrder,
-              completedOrders:result.completedOrders,
-              ordersUntilReward:result.ordersUntilReward,
-              used:result.used,
-            };
-            promoCodeInput.value=activePromo.code;
-            setPromoMessage(promoApplicationMessage(activePromo),activePromo.used?'info':'success');
+            activePromo=null;
+            skipPromo=true;
+            promoWarning='Numărul are deja o promoție activă. Comanda continuă fără promoție, iar codul introdus nu va fi aplicat.';
+            setPromoMessage(translateText(promoWarning));
             updateDeliveryPrice();
-            if(activePromo.code!==promoCode)promoWarning='Codul introdus nu este disponibil pentru acest număr. Comanda continuă cu codul deja activ, dacă există.';
           }else{
             activePromo=null;
-            promoCodeInput.value='';
-            setPromoMessage(translateText('Codul promoțional introdus nu a fost validat și nu se aplică. Comanda continuă fără acest cod.'));
+            skipPromo=true;
+            promoWarning='Codul introdus nu a fost validat. Comanda continuă fără promoție.';
+            setPromoMessage(translateText(promoWarning));
             updateDeliveryPrice();
-            promoWarning='Codul promoțional introdus nu a fost validat și nu se aplică. Comanda continuă fără acest cod.';
           }
         }catch(error){
           delete form.dataset.submitting;
@@ -2634,8 +2621,9 @@
       }
       const payload=Object.fromEntries(new FormData(form).entries());
       const undiscountedFee=baseFee+Math.max(0,orderByStore.size-1)*10;
-      payload.deliveryFee=undiscountedFee-(activePromo?Math.min(undiscountedFee,getPromoDiscount(activePromo)):0);
-      payload.promoCode=activePromo?.code||'';
+      payload.deliveryFee=skipPromo?undiscountedFee:undiscountedFee-(activePromo?Math.min(undiscountedFee,getPromoDiscount(activePromo)):0);
+      payload.promoCode=skipPromo?'':activePromo?.code||'';
+      if(skipPromo)payload.skipPromo=true;
       payload.orders=Array.from(orderByStore,([store,items])=>({store,items}));
       form.dataset.submitting='true';
       submitButton.disabled=true;
