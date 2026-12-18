@@ -567,6 +567,53 @@ test('only one order can redeem a phone promo at a time', async t => {
   assert.equal(telegramCalls, 1);
 });
 
+test('a locked promo can be left in the form while an order is sent without promo', async t => {
+  const env = createEnv();
+  env.TELEGRAM_BOT_TOKEN = 'test-token';
+  env.TELEGRAM_CHAT_ID = 'test-chat';
+  t.mock.method(globalThis, 'fetch', async () => new Response(JSON.stringify({ ok: true }), { status: 200 }));
+  const settings = await readJson(await worker.fetch(makeRequest('/admin/settings', { password: PASSWORD }), env));
+  settings.promos = [
+    { code: 'ACTIVE5', enabled: true, discount: 5, reward: 0 },
+    { code: 'FDRN23', enabled: true, discount: 10, reward: 0 },
+  ];
+  assert.equal((await worker.fetch(makeRequest('/admin/settings', {
+    method: 'POST', password: PASSWORD, body: settings,
+  }), env)).status, 200);
+  const phone = '+37360123456';
+  assert.equal((await worker.fetch(makeRequest('/promo/validate', {
+    method: 'POST', body: { code: 'ACTIVE5', phone },
+  }), env)).status, 200);
+  assert.equal((await worker.fetch(makeRequest('/promo/validate', {
+    method: 'POST', body: { code: 'FDRN23', phone },
+  }), env)).status, 409);
+
+  const orderBody = {
+    name: 'Ana', phone, locality: 'Florești', street: 'Strada 1', details: '',
+    deliveryFee: 50, promoCode: '', skipPromo: true,
+    orders: [{ store: 'Samurai Sushi', items: 'Sushi — 100 lei' }],
+  };
+  const response = await worker.fetch(makeRequest('/', { method: 'POST', body: orderBody }), env);
+  assert.equal(response.status, 200);
+  const result = await readJson(response);
+  assert.equal(result.promoCode, '');
+  assert.equal(result.deliveryDiscount, 0);
+  assert.equal(result.promoStatus, null);
+  assert.equal([...env.PROMO_DB.orders.values()][0].promo_entry_id, null);
+
+  const status = await readJson(await worker.fetch(makeRequest('/promo/status', {
+    method: 'POST', body: { phone },
+  }), env));
+  assert.equal(status.active, true);
+  assert.equal(status.code, 'ACTIVE5');
+  assert.equal(status.completedOrders, 0);
+
+  const conflictingSkip = await worker.fetch(makeRequest('/', {
+    method: 'POST', body: { ...orderBody, promoCode: 'FDRN23' },
+  }), env);
+  assert.equal(conflictingSkip.status, 400);
+});
+
 test('promo discounts apply once and scheduled rewards apply at the configured delivery', async t => {
   const env = createEnv();
   env.TELEGRAM_BOT_TOKEN = 'test-token';

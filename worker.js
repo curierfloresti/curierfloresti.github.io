@@ -1002,6 +1002,9 @@ export default {
       return json({ ok: false, error: 'Datele comenzii nu sunt valide.' }, 400, origin);
     }
 
+    if (order.skipPromo !== undefined && typeof order.skipPromo !== 'boolean') {
+      return json({ ok: false, error: 'Opțiunea de omitere a promoției nu este validă.' }, 400, origin);
+    }
     const limits = { name: 120, phone: 40, locality: 100, street: 200, details: 300, promoCode: 32 };
     for (const [field, max] of Object.entries(limits)) {
       if (field === 'promoCode' && order[field] === undefined) continue;
@@ -1054,8 +1057,12 @@ export default {
     const undiscountedFee = baseFee + storeSurcharge;
     let standardDiscount = 0;
     let promoCode = (order.promoCode || '').trim().toUpperCase();
+    const skipPromo = order.skipPromo === true;
     let promoProgress;
     let deliveryDiscount = 0;
+    if (skipPromo && promoCode) {
+      return json({ ok: false, error: 'Nu poți omite promoția și trimite un cod promoțional în același timp.' }, 400, origin);
+    }
     if (promoCode) {
       if (!/^[A-Z0-9_-]{3,32}$/u.test(promoCode)) {
         return json({ ok: false, error: 'Codul promoțional nu este valid.' }, 400, origin);
@@ -1063,7 +1070,7 @@ export default {
     }
     try {
       const phoneDigits = order.phone.replace(/\D/gu, '');
-      const entry = promoCode || (phoneDigits.length >= 7 && phoneDigits.length <= 15)
+      const entry = !skipPromo && (promoCode || (phoneDigits.length >= 7 && phoneDigits.length <= 15))
         ? await getPromoEntry(env, null, order.phone)
         : null;
       if (entry && promoCode && entry.code !== promoCode) {
