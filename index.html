@@ -576,6 +576,9 @@
       'Codul promoțional nu este valid.':'Промокод недействителен.',
       'Codul promoțional nu există sau nu mai este activ.':'Промокод не существует или больше не действует.',
       'Codul promoțional a expirat sau nu a fost validat. Aplică din nou codul pentru acest număr de telefon.':'Срок действия промокода истёк или код не был проверен. Примените его повторно для этого номера телефона.',
+      'Codul introdus nu este disponibil pentru acest număr. Comanda continuă cu codul deja activ, dacă există.':'Введённый промокод недоступен для этого номера. Заказ продолжится с уже активным кодом, если он есть.',
+      'Codul promoțional introdus nu a fost validat și nu se aplică. Comanda continuă fără acest cod.':'Введённый промокод не проверен и не будет применён. Заказ продолжится без него.',
+      'Nu s-a putut verifica promoția activă. Încearcă din nou.':'Не удалось проверить активную акцию. Попробуйте ещё раз.',
       'Acest cod promo nu este corect sau nu este valabil.':'Этот промокод неверный или недействительный.',
       'Introdu un număr de telefon valid pentru codul promoțional.':'Введите действительный номер телефона для промокода.',
       'Exemplu: 061234567':'Например: 061234567',
@@ -937,6 +940,7 @@
             :'Codul a fost folosit. Alt cod poate fi introdus după expirarea celor 30 de zile de la aplicare.');
         }
       }
+      if(result.promoWarning)parts.push(translateText(result.promoWarning));
       if(result.statisticsRecorded===false)parts.push(translateText('Statistica comenzilor nu s-a putut actualiza.'));
       if(result.orderRecorded===false)parts.push(translateText('Comanda s-a trimis, dar istoricul din D1 nu s-a putut salva. Contactează curierul.'));
       return parts.join(' ');
@@ -2560,6 +2564,7 @@
     let successNoticeTimeout;
     form.addEventListener('submit',async event=>{
       event.preventDefault();
+      if(form.dataset.submitting==='true')return;
       clearTimeout(successNoticeTimeout);
       successNoticeTimeout=undefined;
       if(!ordersOpen){notice.className='notice error';setNoticeText(ordersClosedMessage);notice.style.display='block';scrollToNotice();submitButton.disabled=true;return;}
@@ -2574,12 +2579,58 @@
       const option=localitySelect.selectedOptions[0],baseFee=Number(option.dataset.fee);
       if(!Number.isFinite(baseFee))return;
       const promoCode=promoCodeInput.value.trim().toUpperCase();
+      let promoWarning='';
       if(promoCode&&(!activePromo||activePromo.code!==promoCode)){
-        notice.className='notice error';
-        setNoticeText('Apasă „Aplică codul promoțional” și verifică numărul de telefon.');
-        notice.style.display='block';
-        scrollToNotice();
-        return;
+        form.dataset.submitting='true';
+        submitButton.disabled=true;
+        submitButton.textContent=translateText('Se verifică codul promoțional…');
+        promoStatusSequence++;
+        clearTimeout(promoStatusTimeout);
+        try{
+          const response=await fetch(new URL('promo/status',ORDER_API_URL),{
+            method:'POST',
+            headers:{'Content-Type':'application/json'},
+            body:JSON.stringify({phone:phoneInput.value.trim()}),
+            cache:'no-store',
+          });
+          const result=await response.json().catch(()=>({}));
+          if(!response.ok||result.ok!==true)throw new Error(result.error||translateText('Nu s-a putut verifica promoția activă. Încearcă din nou.'));
+          if(result.active){
+            if(typeof result.code!=='string'||![0,5,10,20,30,40,50].includes(result.discount)
+              ||![0,5,10,20,30,40,50].includes(result.reward)
+              ||(result.reward>0&&(!Number.isInteger(result.rewardOrder)||result.rewardOrder<2||result.rewardOrder>10))){
+              throw new Error(translateText('Răspunsul codului promoțional nu este valid.'));
+            }
+            activePromo={
+              code:result.code,
+              discount:result.discount,
+              reward:result.reward,
+              rewardOrder:result.rewardOrder,
+              completedOrders:result.completedOrders,
+              ordersUntilReward:result.ordersUntilReward,
+              used:result.used,
+            };
+            promoCodeInput.value=activePromo.code;
+            setPromoMessage(promoApplicationMessage(activePromo),activePromo.used?'info':'success');
+            updateDeliveryPrice();
+            if(activePromo.code!==promoCode)promoWarning='Codul introdus nu este disponibil pentru acest număr. Comanda continuă cu codul deja activ, dacă există.';
+          }else{
+            activePromo=null;
+            promoCodeInput.value='';
+            setPromoMessage(translateText('Codul promoțional introdus nu a fost validat și nu se aplică. Comanda continuă fără acest cod.'));
+            updateDeliveryPrice();
+            promoWarning='Codul promoțional introdus nu a fost validat și nu se aplică. Comanda continuă fără acest cod.';
+          }
+        }catch(error){
+          delete form.dataset.submitting;
+          submitButton.disabled=false;
+          submitButton.innerHTML=`${translateText('Trimite comanda')}&nbsp; →`;
+          notice.className='notice error';
+          setNoticeText(error.message||translateText('Nu s-a putut verifica promoția activă. Încearcă din nou.'));
+          notice.style.display='block';
+          scrollToNotice();
+          return;
+        }
       }
       const payload=Object.fromEntries(new FormData(form).entries());
       const undiscountedFee=baseFee+Math.max(0,orderByStore.size-1)*10;
@@ -2611,7 +2662,7 @@
         renderSummary();
         updateDeliveryPrice();
         notice.className='notice success';
-        const promoNotice={reviewTokenSaved,promo:appliedPromo,promoStatus:result.promoStatus,statisticsRecorded:result.statisticsRecorded,orderRecorded:result.orderRecorded};
+        const promoNotice={reviewTokenSaved,promo:appliedPromo,promoStatus:result.promoStatus,promoWarning,statisticsRecorded:result.statisticsRecorded,orderRecorded:result.orderRecorded};
         notice.dataset.promoOrderResult=JSON.stringify(promoNotice);
         notice.dataset.sourceText=reviewTokenSaved
           ?'Comanda a fost trimisă cu succes. Poți lăsa o recenzie pentru această comandă.'
