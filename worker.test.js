@@ -16,7 +16,18 @@ class MemoryKV {
   async get(key, options = {}) {
     const value = this.values.get(key);
     if (value === undefined) return null;
-    return options.type === 'json' ? JSON.parse(value) : value;
+    if (options.type === 'json') return JSON.parse(value);
+    if (options.type === 'arrayBuffer' && value instanceof Uint8Array) {
+      return value.buffer.slice(value.byteOffset, value.byteOffset + value.byteLength);
+    }
+    return value;
+  }
+
+  async getWithMetadata(key, type) {
+    return {
+      value: await this.get(key, { type }),
+      metadata: this.metadata.get(key) || null,
+    };
   }
 
   async put(key, value, options = {}) {
@@ -302,6 +313,7 @@ test('admin can save valid site settings, but public users cannot edit them', as
   assert.equal(publicConfig.status, 200);
   const publicSettings = await readJson(publicConfig);
   assert.equal(Object.hasOwn(publicSettings, 'promos'), false);
+  assert.deepEqual(publicSettings.mediaAds, []);
   const settings = await readJson(await worker.fetch(makeRequest('/admin/settings', { password: PASSWORD }), env));
   settings.announcement = 'Livrările sunt active.';
   settings.deliveryFees['Localitate de test'] = 42;
@@ -352,6 +364,106 @@ test('admin can save valid site settings, but public users cannot edit them', as
   assert.equal(newLocalityOrder.status, 200);
 });
 
+test('admin can upload supported campaign media for the public carousel', async () => {
+  const env = createEnv();
+  const pngSignature = Uint8Array.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+  const form = new FormData();
+  form.append('file', new Blob([pngSignature], { type: 'image/png' }), 'advertisement.png');
+
+  const unauthorized = await worker.fetch(new Request('https://worker.example/admin/media', {
+    method: 'POST',
+    headers: { Origin: ORIGIN },
+    body: form,
+  }), env);
+  assert.equal(unauthorized.status, 401);
+
+  const uploadForm = new FormData();
+  uploadForm.append('file', new Blob([pngSignature], { type: 'image/png' }), 'advertisement.png');
+  const uploaded = await worker.fetch(new Request('https://worker.example/admin/media', {
+    method: 'POST',
+    headers: { Origin: ORIGIN, Authorization: `Bearer ${PASSWORD}` },
+    body: uploadForm,
+  }), env);
+  assert.equal(uploaded.status, 201);
+  const { ad } = await readJson(uploaded);
+  assert.equal(ad.type, 'image');
+  const mp4Header = Uint8Array.from([0, 0, 0, 16, 0x66, 0x74, 0x79, 0x70, 0x69, 0x73, 0x6f, 0x6d]);
+  const videoForm = new FormData();
+  videoForm.append('file', new Blob([mp4Header], { type: 'video/mp4' }), 'advertisement.mp4');
+  const uploadedVideo = await worker.fetch(new Request('https://worker.example/admin/media', {
+    method: 'POST',
+    headers: { Origin: ORIGIN, Authorization: `Bearer ${PASSWORD}` },
+    body: videoForm,
+  }), env);
+  assert.equal(uploadedVideo.status, 201);
+  const { ad: videoAd } = await readJson(uploadedVideo);
+  assert.equal(videoAd.type, 'video');
+
+  const settings = await readJson(await worker.fetch(makeRequest('/admin/settings', { password: PASSWORD }), env));
+  settings.mediaAds = [ad, videoAd];
+  const invalidSettings = { ...settings, mediaAds: [ad, ad] };
+  const duplicateMedia = await worker.fetch(makeRequest('/admin/settings', {
+    method: 'POST',
+    password: PASSWORD,
+    body: invalidSettings,
+  }), env);
+  assert.equal(duplicateMedia.status, 400);
+  const saved = await worker.fetch(makeRequest('/admin/settings', {
+    method: 'POST',
+    password: PASSWORD,
+    body: settings,
+  }), env);
+  assert.equal(saved.status, 200);
+  assert.deepEqual((await readJson(await worker.fetch(makeRequest('/config'), env))).mediaAds, [ad, videoAd]);
+
+  const mediaResponse = await worker.fetch(makeRequest(`/media/${ad.id}`), env);
+  assert.equal(mediaResponse.status, 200);
+  assert.equal(mediaResponse.headers.get('Content-Type'), 'image/png');
+  assert.equal(mediaResponse.headers.get('Access-Control-Allow-Origin'), ORIGIN);
+  assert.deepEqual(new Uint8Array(await mediaResponse.arrayBuffer()), pngSignature);
+  const videoResponse = await worker.fetch(makeRequest(`/media/${videoAd.id}`), env);
+  assert.equal(videoResponse.status, 200);
+  assert.equal(videoResponse.headers.get('Content-Type'), 'video/mp4');
+  assert.deepEqual(new Uint8Array(await videoResponse.arrayBuffer()), mp4Header);
+  const partialVideo = await worker.fetch(new Request(`https://worker.example/media/${videoAd.id}`, {
+    headers: { Origin: ORIGIN, Range: 'bytes=0-3' },
+  }), env);
+  assert.equal(partialVideo.status, 206);
+  assert.equal(partialVideo.headers.get('Content-Range'), `bytes 0-3/${mp4Header.length}`);
+  assert.deepEqual(new Uint8Array(await partialVideo.arrayBuffer()), mp4Header.slice(0, 4));
+
+  settings.mediaAds = [];
+  const removed = await worker.fetch(makeRequest('/admin/settings', {
+    method: 'POST',
+    password: PASSWORD,
+    body: settings,
+  }), env);
+  assert.equal(removed.status, 200);
+  assert.equal((await worker.fetch(makeRequest(`/media/${ad.id}`), env)).status, 404);
+  assert.equal((await worker.fetch(makeRequest(`/media/${videoAd.id}`), env)).status, 404);
+});
+
+test('campaign media upload rejects mismatched content and excessive file size', async () => {
+  const env = createEnv();
+  const invalidForm = new FormData();
+  invalidForm.append('file', new Blob(['not a png'], { type: 'image/png' }), 'advertisement.png');
+  const invalid = await worker.fetch(new Request('https://worker.example/admin/media', {
+    method: 'POST',
+    headers: { Origin: ORIGIN, Authorization: `Bearer ${PASSWORD}` },
+    body: invalidForm,
+  }), env);
+  assert.equal(invalid.status, 400);
+
+  const oversizedForm = new FormData();
+  oversizedForm.append('file', new Blob([new Uint8Array(21 * 1024 * 1024)], { type: 'video/mp4' }), 'large.mp4');
+  const tooLarge = await worker.fetch(new Request('https://worker.example/admin/media', {
+    method: 'POST',
+    headers: { Origin: ORIGIN, Authorization: `Bearer ${PASSWORD}` },
+    body: oversizedForm,
+  }), env);
+  assert.equal(tooLarge.status, 413);
+});
+
 test('existing saved settings without promo codes migrate without losing values', async () => {
   const env = createEnv();
   const oldSettings = await readJson(await worker.fetch(makeRequest('/admin/settings', { password: PASSWORD }), env));
@@ -362,6 +474,7 @@ test('existing saved settings without promo codes migrate without losing values'
 
   const migrated = await readJson(await worker.fetch(makeRequest('/admin/settings', { password: PASSWORD }), env));
   assert.deepEqual(migrated.promos, []);
+  assert.deepEqual(migrated.mediaAds, []);
   assert.equal(migrated.announcement, 'Mesaj păstrat.');
   assert.equal(migrated.deliveryFees.Florești, 77);
 });

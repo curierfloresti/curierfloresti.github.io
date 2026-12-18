@@ -40,6 +40,12 @@
     .promo-actions{display:flex;flex-shrink:0;gap:8px}
     .promo-actions button{width:auto;min-width:44px;margin:0;padding:10px 12px}
     .promo-actions .promo-delete{background:#8d2b1d}
+    #ad-media-list{display:grid;gap:10px;margin-top:12px}
+    .ad-media-row{display:grid;grid-template-columns:minmax(0,180px) minmax(0,1fr) auto;align-items:center;gap:10px;padding:10px;border:1px solid #d5e0e5;border-radius:12px;background:#fff}
+    .ad-media-preview{display:block;width:100%;max-height:140px;border-radius:8px;background:#111;object-fit:contain}
+    .ad-media-actions{display:flex;flex-wrap:wrap;gap:6px}
+    .ad-media-actions button{width:auto;min-width:42px;margin:0;padding:8px 10px}
+    .ad-media-remove{background:#8d2b1d}
     #promo-create-actions{display:grid;gap:10px;margin:16px 0}
     #promo-form{display:grid;gap:12px;margin:16px 0;padding:14px;border:1px solid #d5e0e5;border-radius:12px;background:#f8fbfd}
     #promo-form label{margin:0}
@@ -52,7 +58,7 @@
     .promo-entrant p{margin:5px 0;overflow-wrap:anywhere}
     .option-content textarea{width:100%;min-height:84px;padding:12px;border:1px solid #b8cbd6;border-radius:12px;font:inherit;resize:vertical}
     #settings-message{min-height:20px;margin:0;color:#5e7387}
-    @media(max-width:540px){main{padding:18px}.settings-row{grid-template-columns:minmax(0,1fr) 86px auto}.store-setting{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.store-setting strong{grid-column:1/-1}}
+    @media(max-width:540px){main{padding:18px}.settings-row{grid-template-columns:minmax(0,1fr) 86px auto}.store-setting{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.store-setting strong{grid-column:1/-1}.ad-media-row{grid-template-columns:minmax(0,1fr)}.ad-media-actions button{flex:1}}
     #state{padding:14px;border-radius:12px;background:#e4f3e8;font-weight:750;text-align:center}
     #state.closed{background:#ffebe6;color:#8d2b1d}
     #message{min-height:24px;color:#8d2b1d}
@@ -179,6 +185,16 @@
             <textarea id="announcement" maxlength="280" placeholder="Lasă gol pentru a ascunde anunțul"></textarea>
           </div>
         </details>
+        <details class="admin-option">
+          <summary>Reclame pe pagina principală</summary>
+          <div class="option-content">
+            <p class="note">Adaugă până la 20 de fotografii sau videoclipuri (maximum 20 MB fiecare). Fotografiile se schimbă la 5 secunde. Videoclipurile pornesc automat fără sunet; vizitatorul poate activa sunetul, iar la final le poate relua prin atingere.</p>
+            <label for="ad-media-upload">Încarcă fotografii sau videoclipuri</label>
+            <input id="ad-media-upload" type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/avif,video/mp4,video/webm,video/quicktime" multiple>
+            <p id="ad-media-message" role="status"></p>
+            <div id="ad-media-list"></div>
+          </div>
+        </details>
         <button id="save-settings" type="button">Salvează setările</button>
         <p id="settings-message" role="status"></p>
       </section>
@@ -189,6 +205,8 @@
   </main>
   <script>
     const API='https://comenzitelegram.andriangajona.workers.dev/';
+    const MAX_AD_MEDIA_COUNT=20,MAX_AD_MEDIA_BYTES=20*1024*1024;
+    const ALLOWED_AD_MEDIA_TYPES=new Set(['image/jpeg','image/png','image/webp','image/gif','image/avif','video/mp4','video/webm','video/quicktime']);
     const ADMIN_DEVICE_MARKER_KEY='comenzi-magazine-admin-device';
     const ADMIN_SESSION_KEY='comenzi-magazine-admin-session';
     const login=document.getElementById('login');
@@ -216,6 +234,10 @@
     const promoCancelButton=document.getElementById('promo-cancel');
     const announcementInput=document.getElementById('announcement');
     const settingsMessage=document.getElementById('settings-message');
+    const adMediaUploadInput=document.getElementById('ad-media-upload');
+    const adMediaList=document.getElementById('ad-media-list');
+    const adMediaMessage=document.getElementById('ad-media-message');
+    const saveSettingsButton=document.getElementById('save-settings');
     const message=document.getElementById('message');
     const reviewMessage=document.getElementById('review-message');
     const pendingReviews=document.getElementById('pending-reviews');
@@ -225,6 +247,8 @@
     let isClosed=false;
     let settingsStores=[];
     let promoItems=[];
+    let mediaAds=[];
+    let adMediaUploadPending=false;
     let editingPromoIndex=null;
     let promoMode='regular';
 
@@ -584,6 +608,101 @@
       }));
       renderPromoSettings(settings.promos);
       announcementInput.value=settings.announcement;
+      renderAdMedia(settings.mediaAds);
+    }
+
+    function renderAdMedia(items){
+      mediaAds=Array.isArray(items)?items.filter(ad=>ad&&typeof ad.id==='string'&&/^[\da-f]{8}-[\da-f]{4}-4[\da-f]{3}-[89ab][\da-f]{3}-[\da-f]{12}$/iu.test(ad.id)&&['image','video'].includes(ad.type)).map(ad=>({id:ad.id,type:ad.type})):[];
+      adMediaList.replaceChildren();
+      mediaAds.forEach((ad,index)=>{
+        const row=document.createElement('article');
+        row.className='ad-media-row';
+        const source=new URL(`media/${encodeURIComponent(ad.id)}`,API).href;
+        const preview=document.createElement(ad.type==='video'?'video':'img');
+        preview.className='ad-media-preview';
+        preview.crossOrigin='anonymous';
+        preview.src=source;
+        if(ad.type==='video'){
+          preview.controls=true;
+          preview.muted=true;
+          preview.playsInline=true;
+          preview.preload='metadata';
+        }else{
+          preview.alt=`Previzualizare fotografie reclamă ${index+1}`;
+          preview.loading='lazy';
+        }
+        const title=document.createElement('strong');
+        title.textContent=`${ad.type==='video'?'Videoclip':'Fotografie'} ${index+1}`;
+        const actions=document.createElement('div');
+        actions.className='ad-media-actions';
+        const move=(offset,label)=>{
+          const button=document.createElement('button');
+          button.type='button';
+          button.textContent=label;
+          button.disabled=index+offset<0||index+offset>=mediaAds.length;
+          button.setAttribute('aria-label',`${label} reclama ${index+1}`);
+          button.addEventListener('click',()=>{
+            const next=[...mediaAds];
+            [next[index],next[index+offset]]=[next[index+offset],next[index]];
+            renderAdMedia(next);
+          });
+          return button;
+        };
+        const remove=document.createElement('button');
+        remove.type='button';
+        remove.className='ad-media-remove';
+        remove.textContent='Șterge';
+        remove.setAttribute('aria-label',`Șterge reclama ${index+1}`);
+        remove.addEventListener('click',()=>renderAdMedia(mediaAds.filter((_,itemIndex)=>itemIndex!==index)));
+        actions.append(move(-1,'Sus'),move(1,'Jos'),remove);
+        row.append(preview,title,actions);
+        adMediaList.append(row);
+      });
+    }
+
+    async function uploadAdMedia(files){
+      if(mediaAds.length+files.length>MAX_AD_MEDIA_COUNT){
+        adMediaMessage.textContent=`Poți păstra cel mult ${MAX_AD_MEDIA_COUNT} reclame.`;
+        return;
+      }
+      adMediaUploadPending=true;
+      adMediaUploadInput.disabled=true;
+      saveSettingsButton.disabled=true;
+      adMediaMessage.textContent='Se încarcă materialele…';
+      let uploaded=0;
+      const errors=[];
+      try{
+        for(const file of files){
+          if(file.size<1||file.size>MAX_AD_MEDIA_BYTES){
+            errors.push(`${file.name}: limita este de 20 MB.`);
+            continue;
+          }
+          if(!ALLOWED_AD_MEDIA_TYPES.has(file.type.toLowerCase())){
+            errors.push(`${file.name}: formatul nu este acceptat.`);
+            continue;
+          }
+          const formData=new FormData();
+          formData.append('file',file);
+          try{
+            const result=await request('admin/media',{method:'POST',body:formData});
+            if(!result.ad||typeof result.ad.id!=='string'||!['image','video'].includes(result.ad.type)){
+              throw new Error('Serverul nu a confirmat materialul încărcat.');
+            }
+            mediaAds.push(result.ad);
+            renderAdMedia(mediaAds);
+            uploaded+=1;
+          }catch(error){
+            errors.push(`${file.name}: ${error.message}`);
+          }
+        }
+        adMediaMessage.textContent=errors.length
+          ?`${uploaded?`Încărcate: ${uploaded}. `:''}${errors.join(' ')}`
+          :`Materiale încărcate: ${uploaded}. Apasă „Salvează setările” pentru publicare.`;
+      }finally{
+        adMediaUploadPending=false;
+        adMediaUploadInput.disabled=false;
+        saveSettingsButton.disabled=false;
+      }
     }
 
     function renderPromoSettings(promos){
@@ -705,7 +824,7 @@
     }
 
     function collectSettingsForm(){
-      const current={deliveryFees:{},stores:{},promos:promoItems,announcement:announcementInput.value};
+      const current={deliveryFees:{},stores:{},promos:promoItems,mediaAds,announcement:announcementInput.value};
       for(const row of deliveryFees.children){
         const locality=row.children[0].value.trim();
         if(!locality||!row.children[1].value.trim()||Object.hasOwn(current.deliveryFees,locality)){
@@ -820,8 +939,18 @@
     });
     promoCancelButton.addEventListener('click',resetPromoForm);
 
-    document.getElementById('save-settings').addEventListener('click',async()=>{
-      const saveButton=document.getElementById('save-settings');
+    adMediaUploadInput.addEventListener('change',()=>{
+      const files=[...adMediaUploadInput.files];
+      adMediaUploadInput.value='';
+      if(files.length)uploadAdMedia(files);
+    });
+
+    saveSettingsButton.addEventListener('click',async()=>{
+      if(adMediaUploadPending){
+        settingsMessage.textContent='Așteaptă să se termine încărcarea materialelor.';
+        return;
+      }
+      const saveButton=saveSettingsButton;
       saveButton.disabled=true;
       settingsMessage.textContent='Se salvează setările…';
       try{
@@ -832,7 +961,9 @@
           body:JSON.stringify(nextSettings),
         });
         renderSettings(saved);
-        settingsMessage.textContent='Setările au fost salvate.';
+        settingsMessage.textContent=saved.mediaCleanupWarning
+          ?'Setările au fost salvate, dar unele reclame vechi nu au putut fi șterse.'
+          :'Setările au fost salvate.';
       }catch(error){
         settingsMessage.textContent=error.message;
       }finally{
