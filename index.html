@@ -30,6 +30,7 @@
           "@id": "https://curierfloresti.github.io/#website",
           "url": "https://curierfloresti.github.io/",
           "name": "Curier Florești",
+          "alternateName": ["Curier Floresti","Curier Rapid Florești"],
           "description": "Comandă pizza, sushi, shaorma, dulciuri, produse farmaceutice și alte produse din magazinele din Florești. Livrăm în Florești, Vărvăreuca, Ghindești, Mărculești, Lunga și satele apropiate.",
           "inLanguage": "ro-MD"
         },
@@ -96,7 +97,7 @@
     body { margin:0; min-height:100vh; color:var(--ink); font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","Segoe UI",sans-serif; background:radial-gradient(circle at 12% 8%,rgba(164,211,184,.62),transparent 28%),radial-gradient(circle at 92% 18%,rgba(210,229,196,.72),transparent 30%),radial-gradient(circle at 70% 92%,rgba(176,211,198,.48),transparent 32%),#edf2ed; background-attachment:fixed; }
     body.dialog-open { overflow:hidden; }
     html:has(#scratch-dialog[open]),body:has(#scratch-dialog[open]) { overflow:hidden; overscroll-behavior:none; }
-    .top { position:sticky; top:0; z-index:20; width:100%; padding:0; border:0; background:transparent; }
+    .top { position:sticky; top:0; z-index:20; width:100%; padding:env(safe-area-inset-top,0px) 0 0; border:0; background:#eef3ef; }
     .admin-announcement { padding:12px 16px; background:#fff3cd; color:#664d03; text-align:center; font-weight:700; }
     .top-banner { position:relative; width:min(100%,672px); aspect-ratio:4.94; margin:0 auto; overflow:hidden; border-radius:0 0 16px 16px; }
     .top-banner-image { display:block; width:100%; height:100%; object-fit:cover; object-position:center; }
@@ -310,7 +311,7 @@
     @keyframes store-snowfall { 0% { top:-36px; opacity:0; transform:translateX(-8px) rotate(0); } 12%,84% { opacity:.9; } 100% { top:calc(100% + 40px); opacity:0; transform:translateX(18px) rotate(300deg); } }
     @keyframes winter-snowfall { 0% { opacity:0; transform:translate3d(-12px,-3vh,0) rotate(0); } 12%,82% { opacity:.78; } 100% { opacity:0; transform:translate3d(28px,112vh,0) rotate(320deg); } }
     .winter-season main,.winter-season footer { position:relative; z-index:1; }
-    .winter-season .top { background:transparent; box-shadow:none; }
+    .winter-season .top { box-shadow:none; }
     .winter-season .hero-image { border-color:#d6eafa; box-shadow:0 18px 45px rgba(40,91,125,.16); }
     .winter-season .step { background:rgba(67,151,194,.14); }
     .winter-season .store-card[aria-pressed="true"] { border-color:rgba(38,123,165,.72); background:rgba(220,240,251,.78); box-shadow:0 0 0 3px rgba(38,123,165,.12); }
@@ -356,7 +357,7 @@
 <body>
   <div class="pull-refresh" id="pull-refresh" role="status" aria-live="polite"><span class="pull-refresh-spinner" aria-hidden="true"></span><span id="pull-refresh-label">Trage pentru reîmprospătare</span></div>
   <div class="winter-snow" aria-hidden="true"><span>❄</span><span>❄</span><span>❄</span><span>❄</span><span>❄</span><span>❄</span><span>❄</span><span>❄</span></div>
-  <header class="top"><div class="top-banner"><picture><source srcset="./assets/header-banner-optimized.webp" type="image/webp"><img class="top-banner-image" src="./assets/header-banner.png" alt="Curier Florești. Livrez la tine acasă. Descarcă pentru Android sau iOS. Română sau rusă."></picture><div class="app-downloads"><a class="top-action app-download" href="./download/Curier-Floresti.apk" download aria-label="Descarcă Android">Descarcă Android</a><button class="top-action ios-download" id="ios-download" type="button" aria-label="Descarcă pentru iOS" aria-haspopup="dialog">Descarcă pentru iOS</button><div class="top-action language-switch" role="group" aria-label="Limba"><button type="button" data-language="ro" aria-pressed="true" aria-label="Română">RO</button><button type="button" data-language="ru" aria-pressed="false" aria-label="Русский">RU</button></div></div></div></header>
+  <header class="top"><span class="visually-hidden">Curier Florești</span><div class="top-banner"><picture><source srcset="./assets/header-banner-optimized.webp" type="image/webp"><img class="top-banner-image" src="./assets/header-banner.png" alt="Curier Florești. Livrez la tine acasă. Descarcă pentru Android sau iOS. Română sau rusă."></picture><div class="app-downloads"><a class="top-action app-download" href="./download/Curier-Floresti.apk" download aria-label="Descarcă Android">Descarcă Android</a><button class="top-action ios-download" id="ios-download" type="button" aria-label="Descarcă pentru iOS" aria-haspopup="dialog">Descarcă pentru iOS</button><div class="top-action language-switch" role="group" aria-label="Limba"><button type="button" data-language="ro" aria-pressed="true" aria-label="Română">RO</button><button type="button" data-language="ru" aria-pressed="false" aria-label="Русский">RU</button></div></div></div></header>
   <aside id="admin-announcement" class="admin-announcement" role="status" hidden></aside>
   <dialog class="locality-dialog ios-dialog" id="ios-dialog" aria-labelledby="ios-dialog-title"><h2 id="ios-dialog-title">Instalare pe iOS</h2><ol><li>Apasă pe butonul de partajare:<img class="ios-share" src="./assets/ios-share.jpeg" alt="Butonul de partajare"></li><li>Apoi apasă „Afișați mai multe”:<img class="ios-more" src="./assets/ios-more.jpeg" alt="Afișați mai multe"></li><li>Alege „Adăugați la ecranul principal”:<img src="./assets/ios-add-home.jpeg" alt="Adăugați la ecranul principal"></li></ol><form method="dialog"><button type="submit">Închide</button></form></dialog>
   <main>
