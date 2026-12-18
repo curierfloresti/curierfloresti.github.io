@@ -193,8 +193,9 @@
     .amore-menu-heading h3 { margin:0; font-size:19px; }
     .amore-menu-heading small { color:var(--muted); }
     .amore-product { overflow:hidden; border:1px solid rgba(188,205,195,.55); border-radius:14px; background:rgba(255,255,255,.75); }
-    .amore-product.is-selected { border-color:#c92a2a; box-shadow:inset 0 0 0 1px #c92a2a; }
-    .amore-product-selected { justify-self:start; padding:3px 8px; border-radius:6px; background:#c92a2a; color:#fff; font-size:12px; font-weight:800; }
+    .amore-product.is-selected { border-color:rgba(47,56,53,.72); box-shadow:inset 0 0 0 1px rgba(47,56,53,.72); }
+    .amore-product-media { position:relative; }
+    .amore-product-selected { position:absolute; z-index:2; left:50%; bottom:8px; width:max-content; max-width:calc(100% - 16px); transform:translateX(-50%); padding:6px 12px; border-radius:999px; background:rgba(47,56,53,.92); color:#fff; box-shadow:0 3px 10px rgba(0,0,0,.18); font-size:12px; font-weight:850; line-height:1; white-space:nowrap; }
     .amore-product img { display:block; width:100%; aspect-ratio:1.7; object-fit:cover; }
     .amore-product img[role="button"] { cursor:zoom-in; }
     .amore-product img[role="button"]:focus { outline:none; }
@@ -744,6 +745,7 @@
       'este închis. Program':'закрыт. Часы работы',
       'Curier Florești':'Курьер Флорешть',
       'Produs ales':'Выбрано',
+      'Adăugat în coș':'Добавлено в корзину',
       'Casa curată':'Чистый дом',
       'Curier Florești, Moldova | Livrare la domiciliu':'Курьер Флорешть, Молдова | Доставка на дом',
       'Comandă pizza, sushi, shaorma, dulciuri, produse farmaceutice și alte produse din magazinele din Florești. Livrăm în Florești, Vărvăreuca, Ghindești, Mărculești, Lunga și satele apropiate.':'Заказывайте пиццу, суши, шаурму, сладости, фармацевтические и другие товары из магазинов Флорешть. Доставляем во Флорешть, Вэрвэреуке, Гиндешть, Мэркулешть, Лунге и близлежащие села.',
@@ -2392,8 +2394,16 @@
         card.classList.add('is-selected');
         const badge=document.createElement('span');
         badge.className='amore-product-selected';
-        badge.textContent=translateText('Produs ales');
-        card.querySelector('.amore-product-name').after(badge);
+        badge.textContent=translateText('Adăugat în coș');
+        const image=card.querySelector(':scope > img');
+        if(image){
+          const media=document.createElement('div');
+          media.className='amore-product-media';
+          card.insertBefore(media,image);
+          media.append(image,badge);
+        }else{
+          card.insertBefore(badge,card.querySelector('.amore-product-info'));
+        }
       }
     }
     function renderStandardProduct(product,index=0){const card=document.createElement('article');card.className='amore-product';if(product.image){const image=document.createElement('img');image.alt=translateProductName(product.name);if(product.image.startsWith('assets/panda-menu/'))image.className='panda-product-image';if(product.image.startsWith('assets/casa-curata-catalog/'))image.className='casa-product-image';setCatalogImage(image,product.image,index);card.append(image);}const info=document.createElement('div');info.className='amore-product-info';const name=document.createElement('strong');name.className='amore-product-name';name.textContent=translateProductName(product.name);const price=document.createElement('div');price.className='amore-product-price';price.textContent=displayPrice(product.price);if(product.oldPrice){const oldPrice=document.createElement('del');oldPrice.textContent=displayPrice(product.oldPrice);price.append(oldPrice);}const priceNote=product.priceNote?document.createElement('small'):null;if(priceNote){priceNote.textContent=translateText(product.priceNote);priceNote.style.color='var(--muted)';}const quantity=document.createElement('div');quantity.className='amore-quantity';const decrement=document.createElement('button');decrement.type='button';decrement.textContent='−';decrement.setAttribute('aria-label',`${translateText('Scade')} ${translateProductName(product.name)}`);decrement.dataset.quantityChange='-1';decrement.dataset.productId=product.id;const count=document.createElement('span');count.textContent=amoreDraft.get(product.id)||0;const increment=document.createElement('button');increment.type='button';increment.textContent='+';increment.setAttribute('aria-label',`${translateText('Adaugă')} ${translateProductName(product.name)}`);increment.dataset.quantityChange='1';increment.dataset.productId=product.id;quantity.append(decrement,count,increment);info.append(name,price);if(priceNote)info.append(priceNote);info.append(quantity);card.append(info);amoreProducts.append(card);}
