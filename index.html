@@ -193,6 +193,8 @@
     .amore-menu-heading h3 { margin:0; font-size:19px; }
     .amore-menu-heading small { color:var(--muted); }
     .amore-product { overflow:hidden; border:1px solid rgba(188,205,195,.55); border-radius:14px; background:rgba(255,255,255,.75); }
+    .amore-product.is-selected { border-color:#c92a2a; box-shadow:inset 0 0 0 1px #c92a2a; }
+    .amore-product-selected { justify-self:start; padding:3px 8px; border-radius:6px; background:#c92a2a; color:#fff; font-size:12px; font-weight:800; }
     .amore-product img { display:block; width:100%; aspect-ratio:1.7; object-fit:cover; }
     .amore-product img[role="button"] { cursor:zoom-in; }
     .amore-product img[role="button"]:focus { outline:none; }
@@ -738,6 +740,7 @@
       'Livrare':'Доставка',
       'este închis. Program':'закрыт. Часы работы',
       'Curier Florești':'Курьер Флорешть',
+      'Produs ales':'Выбрано',
       'Casa curată':'Чистый дом',
       'Curier Florești, Moldova | Livrare la domiciliu':'Курьер Флорешть, Молдова | Доставка на дом',
       'Comandă pizza, sushi, shaorma, dulciuri, produse farmaceutice și alte produse din magazinele din Florești. Livrăm în Florești, Vărvăreuca, Ghindești, Mărculești, Lunga și satele apropiate.':'Заказывайте пиццу, суши, шаурму, сладости, фармацевтические и другие товары из магазинов Флорешть. Доставляем во Флорешть, Вэрвэреуке, Гиндешть, Мэркулешть, Лунге и близлежащие села.',
@@ -2363,7 +2366,7 @@
     function renderAmoreCategories(){amoreCategories.replaceChildren();for(const category of activeCatalogCategories()){const button=document.createElement('button');button.type='button';button.className='amore-category';button.setAttribute('aria-pressed',String(category===activeAmoreCategory));button.dataset.category=category;const image=(activeStore==='Bravo'?bravoCategoryImages:amoreCategoryImages)[category];if(image){const imageElement=document.createElement('img');imageElement.src=catalogImageUrl(image);imageElement.alt='';button.append(imageElement);}const label=document.createElement('span');label.textContent=translateCategory(category);button.append(label);amoreCategories.append(button);}}
     function renderAmoreProducts(){
       if(!isStoreOpen(activeStore)){if(STORE_HOURS[activeStore])renderClosedStoreMessage(activeStore);else amoreProducts.textContent=translateText('Magazinul este închis momentan.');updateAmoreTotal();return;}
-      if(activeStore==='Bravo'){renderBravoProducts();return;}
+      if(activeStore==='Bravo'){renderBravoProducts();markSelectedProducts();return;}
       const products=activeCatalogProducts().filter(product=>activeAmoreCategory==='Toate produsele'||product.category===activeAmoreCategory);
       if(activeStore==='Davidan'&&activeAmoreCategory==='Toate produsele'){
         const chocolateRollIndex=products.findIndex(product=>product.name==='New York Roll cu ciocolată');
@@ -2374,7 +2377,20 @@
       amoreProducts.replaceChildren();
       if(!products.length){const empty=document.createElement('p');empty.textContent=translateText('Produsele din această categorie nu sunt disponibile încă.');amoreProducts.append(empty);}
       products.forEach((product,index)=>renderStandardProduct(product,index));
+      markSelectedProducts();
       updateAmoreTotal();
+    }
+    function markSelectedProducts(){
+      for(const card of amoreProducts.querySelectorAll('.amore-product')){
+        const variants=card.querySelectorAll('[data-bravo-pizza]');
+        const ids=variants.length?Array.from(variants,input=>Number(input.value)):[Number(card.querySelector('[data-product-id]')?.dataset.productId)];
+        if(!ids.some(id=>(amoreDraft.get(id)||0)>0))continue;
+        card.classList.add('is-selected');
+        const badge=document.createElement('span');
+        badge.className='amore-product-selected';
+        badge.textContent=translateText('Produs ales');
+        card.querySelector('.amore-product-name').after(badge);
+      }
     }
     function renderStandardProduct(product,index=0){const card=document.createElement('article');card.className='amore-product';if(product.image){const image=document.createElement('img');image.alt=translateProductName(product.name);if(product.image.startsWith('assets/panda-menu/'))image.className='panda-product-image';if(product.image.startsWith('assets/casa-curata-catalog/'))image.className='casa-product-image';setCatalogImage(image,product.image,index);card.append(image);}const info=document.createElement('div');info.className='amore-product-info';const name=document.createElement('strong');name.className='amore-product-name';name.textContent=translateProductName(product.name);const price=document.createElement('div');price.className='amore-product-price';price.textContent=displayPrice(product.price);if(product.oldPrice){const oldPrice=document.createElement('del');oldPrice.textContent=displayPrice(product.oldPrice);price.append(oldPrice);}const priceNote=product.priceNote?document.createElement('small'):null;if(priceNote){priceNote.textContent=translateText(product.priceNote);priceNote.style.color='var(--muted)';}const quantity=document.createElement('div');quantity.className='amore-quantity';const decrement=document.createElement('button');decrement.type='button';decrement.textContent='−';decrement.setAttribute('aria-label',`${translateText('Scade')} ${translateProductName(product.name)}`);decrement.dataset.quantityChange='-1';decrement.dataset.productId=product.id;const count=document.createElement('span');count.textContent=amoreDraft.get(product.id)||0;const increment=document.createElement('button');increment.type='button';increment.textContent='+';increment.setAttribute('aria-label',`${translateText('Adaugă')} ${translateProductName(product.name)}`);increment.dataset.quantityChange='1';increment.dataset.productId=product.id;quantity.append(decrement,count,increment);info.append(name,price);if(priceNote)info.append(priceNote);info.append(quantity);card.append(info);amoreProducts.append(card);}
     function renderClosedStoreMessage(store){amoreProducts.replaceChildren();amoreCategoryTitle.textContent=translateText('Magazin închis');amoreProductCount.textContent=`${translateText('Program')} ${STORE_HOURS[store].label}`;const closed=document.createElement('p');closed.className='hint';closed.textContent=`${translateText('Nu mai poți selecta produse de la')} ${translateStoreName(store)}${translateText(' astăzi.')}`;amoreProducts.append(closed);}
