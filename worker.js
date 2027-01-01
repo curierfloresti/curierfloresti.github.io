@@ -28,6 +28,9 @@ const ALLOWED_STORES = ['Bravo', 'Amore Sushi', 'Panda', 'Farmacie', 'Magazin de
 const STORE_DISPLAY_NAMES = { 'Casa perfectă și curată': 'Casa curată' };
 const displayStoreName = store => STORE_DISPLAY_NAMES[store] || store;
 const DELIVERY_FEES = {
+  'Florești':50,'Spital':60,'Vărvăreuca':60,'Bobulești':80,'Alexeevca':90,'Gura Camencii':90,'Pensiunea La Iepuraș':90,'Pensiunea La Epuraș':90,'Pensiunea Iepuraș':90,'Mărculești':100,'Lunga':110,'Gura Căinarului':120,'Gvozdova':95,'Cenușa':130,'Roșietici':130,'Ghindești':140,'Prajila':140,'Răduleni Vechi':140,'Rogojeni':140,'Sevirova':150,'Cașunca':170,'Vadeni':160,'Putinești':180,'Ciripcău':190,'Trifănești':190,'Ciutulești':200,'Nicolaevca':210,'Izvoare':230,'Domulgeni':250,'Temeleuți':330,'Ștefănești':350,'Cuhureștii de Sus':350,
+};
+const LEGACY_DELIVERY_FEES = {
   'Florești':50,'Spital':55,'Vărvăreuca':55,'Bobulești':75,'Alexeevca':85,'Gura Camencii':85,'Pensiunea La Iepuraș':85,'Pensiunea La Epuraș':85,'Pensiunea Iepuraș':85,'Mărculești':95,'Lunga':105,'Gura Căinarului':115,'Gvozdova':90,'Cenușa':125,'Roșietici':125,'Ghindești':135,'Prajila':135,'Răduleni Vechi':135,'Rogojeni':135,'Sevirova':145,'Cașunca':165,'Vadeni':155,'Putinești':175,'Ciripcău':185,'Trifănești':185,'Ciutulești':195,'Nicolaevca':205,'Izvoare':225,'Domulgeni':245,'Temeleuți':325,'Ștefănești':345,
 };
 const DEFAULT_STORE_SETTINGS = {
@@ -144,8 +147,15 @@ async function getAdminSettings(env) {
       mediaAds: [],
     });
   }
+  const migratedDeliveryFees = { ...saved.deliveryFees, 'Cuhureștii de Sus': 350 };
+  for (const [locality, legacyFee] of Object.entries(LEGACY_DELIVERY_FEES)) {
+    if (locality !== 'Florești' && migratedDeliveryFees[locality] === legacyFee) {
+      migratedDeliveryFees[locality] = legacyFee + 5;
+    }
+  }
   return validateAdminSettings({
     ...saved,
+    deliveryFees: migratedDeliveryFees,
     promos: saved.promos ?? [],
     mediaAds: saved.mediaAds ?? [],
   });
