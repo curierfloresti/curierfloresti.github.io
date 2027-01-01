@@ -1115,7 +1115,7 @@ test('issues a separate review token for each order accepted by Telegram', async
     locality: 'Gvozdova',
     street: 'Strada 1',
     details: '',
-    deliveryFee: 90,
+    deliveryFee: 95,
     orders: [{ store: 'Samurai Sushi', items: 'Medicament — 100 lei' }],
   };
 
@@ -1133,7 +1133,7 @@ test('issues a separate review token for each order accepted by Telegram', async
   assert.equal([...env.ORDERS_STATUS.values.keys()].filter(key => key.startsWith('site-order:')).length, 2);
   assert.deepEqual([...env.ORDERS_STATUS.metadata.entries()]
     .filter(([key]) => key.startsWith('site-order:'))
-    .map(([, metadata]) => metadata.totalCents), [19000, 19000]);
+    .map(([, metadata]) => metadata.totalCents), [19500, 19500]);
 });
 
 test('displays the renamed Casa curată store name in Telegram orders', async t => {
@@ -1173,7 +1173,7 @@ test('displays the renamed Casa curată store name in Telegram orders', async t 
   assert.doesNotMatch(telegramMessages.at(-1), /\n🏬 Casa perfectă și curată\n/u);
 });
 
-test('accepts the new Pensiunea La Iepuraș and Spital delivery fees', async t => {
+test('accepts the updated Pensiunea La Iepuraș, Spital and Cuhureștii de Sus delivery fees', async t => {
   const env = createEnv();
   env.TELEGRAM_BOT_TOKEN = 'test-token';
   env.TELEGRAM_CHAT_ID = 'test-chat';
@@ -1186,7 +1186,7 @@ test('accepts the new Pensiunea La Iepuraș and Spital delivery fees', async t =
     orders: [{ store: 'Samurai Sushi', items: 'Medicament' }],
   };
 
-  for (const [locality, deliveryFee] of [['Pensiunea La Iepuraș', 85], ['Spital', 55]]) {
+  for (const [locality, deliveryFee] of [['Pensiunea La Iepuraș', 90], ['Spital', 60], ['Cuhureștii de Sus', 350]]) {
     const response = await worker.fetch(makeRequest('/', {
       method: 'POST',
       body: { ...baseOrder, locality, deliveryFee },
